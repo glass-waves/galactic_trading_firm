@@ -1,0 +1,19 @@
+{
+ "name": "tom-event/b_spy_k2_quarter",
+ "config_id": 12,
+ "patches": [
+  "research/lab/patches/tom-event/b_spy_k2_quarter.json"
+ ],
+ "args": [],
+ "tickers": "SPY",
+ "capital": 10000,
+ "sizing": [
+  "--sizing-fraction",
+  "0.36",
+  "--max-position-pct",
+  "0.36",
+  "--cross-index",
+  "SPY"
+ ],
+ "note": "standalone: SPY alone, session 2 of Jan/Apr/Jul/Oct only (pretest c16), 0.36 on 10k, stop 2.5 % (human decision 2026-11-29)"
+}

@@ -1,0 +1,19 @@
+{
+ "name": "tom-event/b_spy_k2",
+ "config_id": 12,
+ "patches": [
+  "research/lab/patches/tom-event/b_spy_k2.json"
+ ],
+ "args": [],
+ "tickers": "SPY",
+ "capital": 10000,
+ "sizing": [
+  "--sizing-fraction",
+  "0.36",
+  "--max-position-pct",
+  "0.36",
+  "--cross-index",
+  "SPY"
+ ],
+ "note": "standalone: SPY alone, long 09:31 open->15:55 on session 2 of every month, 0.36 on 10k, stop 2.5 % (pretest c11/c19 SPY; human decision 2026-11-29)"
+}
