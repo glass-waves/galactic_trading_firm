@@ -58,6 +58,7 @@ done
 
 if [[ "${PRETEST_NO_GIT:-0}" == "1" ]]; then
     echo "[pretest] PRETEST_NO_GIT=1: skipping commit/push"
+    "$ROOT/scripts/sentinel.sh" || true
     exit "$rc"
 fi
 
@@ -67,4 +68,6 @@ if ! git diff --cached --quiet; then
 else
     echo "[pretest] nothing to commit"
 fi
+# end-of-day sentinel: warns (once) if today's unattended jobs left no output
+"$ROOT/scripts/sentinel.sh" || true
 exit "$rc"
