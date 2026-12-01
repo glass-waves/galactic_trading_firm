@@ -337,6 +337,21 @@ mod tests {
         assert!(parse_calendar(b"not json", d).is_err());
     }
 
+    /// needs real keys: `set -a; source .env; set +a; cargo test -p data_feed live_calendar -- --ignored`
+    #[tokio::test]
+    #[ignore]
+    async fn live_calendar() {
+        let key = std::env::var("APCA_API_KEY_ID").unwrap_or_default();
+        let secret = std::env::var("APCA_API_SECRET_KEY").unwrap_or_default();
+        assert!(!key.is_empty() && !secret.is_empty(), "APCA keys not in the environment");
+        let half = fetch_day(&key, &secret, NaiveDate::from_ymd_opt(2026, 11, 27).unwrap()).await.unwrap();
+        assert_eq!(half, CalendarDay::Session(SessionDay { open_minutes: 570, close_minutes: 780 }));
+        let holiday = fetch_day(&key, &secret, NaiveDate::from_ymd_opt(2026, 11, 26).unwrap()).await.unwrap();
+        assert_eq!(holiday, CalendarDay::Closed);
+        let normal = fetch_day(&key, &secret, NaiveDate::from_ymd_opt(2026, 12, 1).unwrap()).await.unwrap();
+        assert_eq!(normal, CalendarDay::Session(SessionDay::normal()));
+    }
+
     #[test]
     fn session_file_round_trip() {
         let dir = std::env::temp_dir().join(format!("gtf_cal_{}", std::process::id()));
