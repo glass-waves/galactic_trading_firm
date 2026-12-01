@@ -366,6 +366,15 @@ async fn main() {
                 max_position_pct = ?config.session.max_position_pct,
                 "loaded promoted config"
             );
+            // inert / unreachable fields (types::config::validate): one ntfy per start, warn! lines come from load_config
+            let w = types::config::validate(&config);
+            if !w.is_empty() {
+                notify_warning(format!(
+                    "config row {id}: {} config warning(s): {}",
+                    w.len(),
+                    w.iter().map(|w| w.rule).collect::<Vec<_>>().join(", ")
+                ));
+            }
             (id, config)
         }
         Err(e) => {

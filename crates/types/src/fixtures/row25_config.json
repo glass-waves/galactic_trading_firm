@@ -1,0 +1,873 @@
+{
+ "actions": [
+  {
+   "action_type": "entry_reject_gate",
+   "enabled": true,
+   "instance_id": "reject_1m_noise",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v11: entry windows replace score_threshold_entry",
+   "params": {
+    "conditions": [
+     {
+      "lead_by": 0.15,
+      "timescale": "OneMinute",
+      "type": "timescale_lead"
+     },
+     {
+      "max_score": 0.35,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     }
+    ],
+    "name": "1m noise filter"
+   },
+   "phase": "Entry",
+   "priority": 0
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": false,
+   "instance_id": "window_5m_thrust",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v15: long book disabled (net negative over 2022-2026)",
+   "params": {
+    "conditions": [
+     {
+      "min_score": 0.35,
+      "type": "composite_min"
+     },
+     {
+      "lead_by": 0.1,
+      "timescale": "FiveMinute",
+      "type": "timescale_lead"
+     },
+     {
+      "min_score": 0.5,
+      "timescale": "FiveMinute",
+      "type": "timescale_min"
+     },
+     {
+      "min_score": 0.0,
+      "timescale": "OneHour",
+      "type": "timescale_min"
+     }
+    ],
+    "direction": "long",
+    "name": "5m thrust"
+   },
+   "phase": "Entry",
+   "priority": 10
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": false,
+   "instance_id": "window_candle_reversal",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v15: long book disabled (net negative over 2022-2026)",
+   "params": {
+    "conditions": [
+     {
+      "instance_id": "candle_5min",
+      "min_score": 0.4,
+      "type": "indicator_min"
+     },
+     {
+      "min_score": 0.2,
+      "timescale": "OneHour",
+      "type": "timescale_min"
+     },
+     {
+      "min_score": 0.3,
+      "type": "composite_min"
+     }
+    ],
+    "direction": "long",
+    "name": "candle reversal"
+   },
+   "phase": "Entry",
+   "priority": 15
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": false,
+   "instance_id": "window_strong_core",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v15: long book disabled (net negative over 2022-2026)",
+   "params": {
+    "conditions": [
+     {
+      "min_score": 0.35,
+      "type": "composite_min"
+     },
+     {
+      "min_score": 0.4,
+      "timescale": "FiveMinute",
+      "type": "timescale_min"
+     },
+     {
+      "min_score": 0.3,
+      "timescale": "OneHour",
+      "type": "timescale_min"
+     }
+    ],
+    "direction": "long",
+    "name": "strong core"
+   },
+   "phase": "Entry",
+   "priority": 20
+  },
+  {
+   "action_type": "atr_trailing_stop",
+   "enabled": true,
+   "instance_id": "trailing_stop_atr",
+   "last_modified_at": "2026-03-03T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "widen trailing stop (2.0x->3.0x->7.0x ATR)",
+   "params": {
+    "atr_period": 14,
+    "multiplier": 7.0,
+    "timescale": "FiveMinute"
+   },
+   "phase": "Exit",
+   "priority": 0
+  },
+  {
+   "action_type": "fixed_pct_stop",
+   "enabled": true,
+   "instance_id": "hard_stop",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "stop_loss_pct": 0.025
+   },
+   "phase": "Exit",
+   "priority": 1
+  },
+  {
+   "action_type": "max_hold_timeout",
+   "enabled": true,
+   "instance_id": "max_hold",
+   "last_modified_at": "2026-03-03T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v16: losing-side hold 40 min, winning 90 (exit-timing analysis 2026-09-12)",
+   "params": {
+    "loss_reduction_ms": 3000000,
+    "max_hold_ms": 5400000,
+    "profit_extension_ms": 0
+   },
+   "phase": "Exit",
+   "priority": 5
+  },
+  {
+   "action_type": "session_close",
+   "enabled": true,
+   "instance_id": "exit_session",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "force_exit_by": "15:55"
+   },
+   "phase": "Exit",
+   "priority": 10
+  },
+  {
+   "action_type": "breakeven_stop",
+   "enabled": true,
+   "instance_id": "breakeven",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": "v16: breakeven stop 0.5% (engine now honours ModifyStop)",
+   "params": {
+    "breakeven_trigger_pct": 0.005,
+    "trigger_pct": 0.005
+   },
+   "phase": "Monitor",
+   "priority": 0
+  },
+  {
+   "action_type": "fixed_fractional",
+   "enabled": false,
+   "instance_id": "sizing_fixed",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "full kelly: 36% fixed fractional (vol-scaled disabled \u2014 4yr validated)",
+   "params": {
+    "fraction": 0.3
+   },
+   "phase": "Sizing",
+   "priority": 0
+  },
+  {
+   "action_type": "volatility_scaled",
+   "enabled": false,
+   "instance_id": "sizing_vol",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "disabled for full kelly \u2014 fixed fractional at 36% validated better",
+   "params": {
+    "base_fraction": 0.36,
+    "baseline_atr": 1.0,
+    "lookback": 20
+   },
+   "phase": "Sizing",
+   "priority": 0
+  },
+  {
+   "action_type": "entry_reject_gate",
+   "enabled": true,
+   "instance_id": "reject_1m_noise_short",
+   "last_modified_at": "2026-09-12T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v13: mirror of reject_1m_noise for short entries",
+   "params": {
+    "conditions": [
+     {
+      "lag_by": 0.15,
+      "timescale": "OneMinute",
+      "type": "timescale_lag"
+     },
+     {
+      "min_score": -0.35,
+      "timescale": "FiveMinute",
+      "type": "timescale_min"
+     }
+    ],
+    "name": "1m noise filter short"
+   },
+   "phase": "Entry",
+   "priority": 0
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": false,
+   "instance_id": "window_5m_thrust_short",
+   "last_modified_at": "2026-09-12T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v17: SPY-flat (\u00b10.2%) and VPIN top-quintile filters (entry screen 2026-09-12)",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "lag_by": 0.1,
+      "timescale": "FiveMinute",
+      "type": "timescale_lag"
+     },
+     {
+      "max_score": -0.5,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": 0.0,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "cross_1m",
+      "min_score": -0.4,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m",
+      "max_score": 0.4,
+      "type": "indicator_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.217,
+      "type": "indicator_min"
+     }
+    ],
+    "direction": "short",
+    "name": "5m thrust short"
+   },
+   "phase": "Entry",
+   "priority": 11
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": false,
+   "instance_id": "window_strong_core_short",
+   "last_modified_at": "2026-09-12T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v17: SPY-flat (\u00b10.2%) and VPIN top-quintile filters (entry screen 2026-09-12)",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "cross_1m",
+      "min_score": -0.4,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m",
+      "max_score": 0.4,
+      "type": "indicator_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.217,
+      "type": "indicator_min"
+     }
+    ],
+    "direction": "short",
+    "name": "strong core short"
+   },
+   "phase": "Entry",
+   "priority": 21
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": true,
+   "instance_id": "window_5m_thrust_short_am",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "lag_by": 0.1,
+      "timescale": "FiveMinute",
+      "type": "timescale_lag"
+     },
+     {
+      "max_score": -0.5,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": -0.1,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "cross_1m",
+      "min_score": -0.4,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m",
+      "max_score": 0.4,
+      "type": "indicator_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.2,
+      "type": "indicator_min"
+     }
+    ],
+    "direction": "short",
+    "entry_before": "10:00",
+    "exit_overrides": {
+     "force_exit_by": "11:55"
+    },
+    "name": "5m thrust short"
+   },
+   "phase": "Entry",
+   "priority": 10
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": true,
+   "instance_id": "window_strong_core_short_am",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "cross_1m",
+      "min_score": -0.4,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m",
+      "max_score": 0.4,
+      "type": "indicator_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.2,
+      "type": "indicator_min"
+     }
+    ],
+    "direction": "short",
+    "entry_before": "10:00",
+    "exit_overrides": {
+     "force_exit_by": "11:55"
+    },
+    "name": "strong core short"
+   },
+   "phase": "Entry",
+   "priority": 20
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": true,
+   "instance_id": "window_5m_thrust_short_pm",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "lag_by": 0.1,
+      "timescale": "FiveMinute",
+      "type": "timescale_lag"
+     },
+     {
+      "max_score": -0.5,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": -0.1,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "cross_1m.index_session_ret_per_sqrt_min",
+      "min_score": -0.05,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m.index_session_ret_per_sqrt_min",
+      "max_score": 0.05,
+      "type": "indicator_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.2,
+      "type": "indicator_min"
+     }
+    ],
+    "direction": "short",
+    "entry_after": "10:00",
+    "entry_before": "11:00",
+    "exit_overrides": {
+     "force_exit_by": "11:55"
+    },
+    "name": "5m thrust short pm"
+   },
+   "phase": "Entry",
+   "priority": 30
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": true,
+   "instance_id": "window_strong_core_short_pm",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "cross_1m.index_session_ret_per_sqrt_min",
+      "min_score": -0.05,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m.index_session_ret_per_sqrt_min",
+      "max_score": 0.05,
+      "type": "indicator_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.2,
+      "type": "indicator_min"
+     }
+    ],
+    "direction": "short",
+    "entry_after": "10:00",
+    "entry_before": "11:00",
+    "exit_overrides": {
+     "force_exit_by": "11:55"
+    },
+    "name": "strong core short pm"
+   },
+   "phase": "Entry",
+   "priority": 40
+  },
+  {
+   "action_type": "entry_window",
+   "enabled": true,
+   "instance_id": "window_strong_core_stress",
+   "params": {
+    "conditions": [
+     {
+      "max_score": -0.35,
+      "type": "composite_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "FiveMinute",
+      "type": "timescale_max"
+     },
+     {
+      "max_score": -0.4,
+      "timescale": "OneHour",
+      "type": "timescale_max"
+     },
+     {
+      "instance_id": "vpin_1m.raw_vpin",
+      "min_score": 0.2,
+      "type": "indicator_min"
+     },
+     {
+      "instance_id": "cross_1m.index_session_ret",
+      "max_score": -1.5,
+      "type": "indicator_max"
+     }
+    ],
+    "direction": "short",
+    "entry_after": "09:45",
+    "entry_before": "15:30",
+    "exit_overrides": {
+     "force_exit_by": "15:55",
+     "max_hold_ms": 7200000,
+     "score_exit_threshold": -0.6
+    },
+    "name": "strong core stress"
+   },
+   "phase": "Entry",
+   "priority": 50
+  },
+  {
+   "action_type": "indicator_tiered",
+   "enabled": true,
+   "instance_id": "sizing_tiered_vpin",
+   "params": {
+    "base_fraction": 0.3,
+    "fallback_mult": 1.0,
+    "instance_id": "vpin_1m.raw_vpin",
+    "tiers": [
+     {
+      "min": 0.26,
+      "mult": 1.25
+     },
+     {
+      "min": 0.0,
+      "mult": 1.0
+     }
+    ]
+   },
+   "phase": "Sizing",
+   "priority": 0
+  }
+ ],
+ "config_id": 25,
+ "created_at": "2026-11-03T04:30:19.403682Z",
+ "created_by": "pipeline",
+ "indicators": [
+  {
+   "enabled": true,
+   "indicator_type": "rsi",
+   "instance_id": "rsi_7_1min",
+   "last_modified_at": "2026-03-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "faster RSI for 1-min timescale",
+   "params": {
+    "overbought": 70,
+    "oversold": 30,
+    "period": 7
+   },
+   "timescale": "OneMinute",
+   "weight": 0.3
+  },
+  {
+   "enabled": true,
+   "indicator_type": "stochastic_fast",
+   "instance_id": "stoch_fast_14_1min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "period": 14
+   },
+   "timescale": "OneMinute",
+   "weight": 0.25
+  },
+  {
+   "enabled": true,
+   "indicator_type": "roc",
+   "instance_id": "roc_12_1min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "period": 12
+   },
+   "timescale": "OneMinute",
+   "weight": 0.2
+  },
+  {
+   "enabled": true,
+   "indicator_type": "macd",
+   "instance_id": "macd_fast_1min",
+   "last_modified_at": "2026-03-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "faster MACD for 1-min timescale",
+   "params": {
+    "fast_period": 6,
+    "normalization_factor": 1.0,
+    "signal_period": 5,
+    "slow_period": 13
+   },
+   "timescale": "OneMinute",
+   "weight": 0.25
+  },
+  {
+   "enabled": true,
+   "indicator_type": "rsi",
+   "instance_id": "rsi_14_5min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "overbought": 70,
+    "oversold": 30,
+    "period": 14
+   },
+   "timescale": "FiveMinute",
+   "weight": 0.1
+  },
+  {
+   "enabled": true,
+   "indicator_type": "ema",
+   "instance_id": "ema_20_5min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "period": 20
+   },
+   "timescale": "FiveMinute",
+   "weight": 0.3
+  },
+  {
+   "enabled": true,
+   "indicator_type": "bollinger",
+   "instance_id": "bb_20_5min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "period": 20,
+    "std_dev": 2.0
+   },
+   "timescale": "FiveMinute",
+   "weight": 0.05
+  },
+  {
+   "enabled": true,
+   "indicator_type": "macd",
+   "instance_id": "macd_5min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "fast_period": 12,
+    "normalization_factor": 1.0,
+    "signal_period": 9,
+    "slow_period": 26
+   },
+   "timescale": "FiveMinute",
+   "weight": 0.4
+  },
+  {
+   "enabled": true,
+   "indicator_type": "stochastic_rsi",
+   "instance_id": "stoch_rsi_5min",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "rsi_period": 14,
+    "stoch_period": 14
+   },
+   "timescale": "FiveMinute",
+   "weight": 0.15
+  },
+  {
+   "enabled": true,
+   "indicator_type": "candle_pattern",
+   "instance_id": "candle_5min",
+   "last_modified_at": "2026-04-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "v11: candle pattern indicator for W5 reversal entries",
+   "params": {
+    "affirmative_only": true,
+    "ema_fast": 5,
+    "ema_slow": 20,
+    "engulfing_base_score": 0.7,
+    "engulfing_min_body_ratio": 0.5,
+    "high_volume_threshold": 2.0,
+    "low_volume_threshold": 0.5,
+    "mean_reversion_mode": true,
+    "use_confluence": true,
+    "volume_lookback": 20
+   },
+   "timescale": "FiveMinute",
+   "weight": 0.05
+  },
+  {
+   "enabled": true,
+   "indicator_type": "vwap_distance",
+   "instance_id": "vwap_dist_1hr",
+   "last_modified_at": "2026-03-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "rebalanced for ADX",
+   "params": {},
+   "timescale": "OneHour",
+   "weight": 0.15
+  },
+  {
+   "enabled": true,
+   "indicator_type": "supertrend",
+   "instance_id": "supertrend_1hr",
+   "last_modified_at": "2026-03-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "rebalanced for ADX",
+   "params": {
+    "multiplier": 3.0,
+    "period": 10
+   },
+   "timescale": "OneHour",
+   "weight": 0.3
+  },
+  {
+   "enabled": true,
+   "indicator_type": "ema",
+   "instance_id": "ema_20_1hr",
+   "last_modified_at": "2026-03-02T00:00:00Z",
+   "last_modified_by": "human",
+   "modification_reason": "rebalanced for ADX",
+   "params": {
+    "period": 20
+   },
+   "timescale": "OneHour",
+   "weight": 0.25
+  },
+  {
+   "enabled": true,
+   "indicator_type": "bollinger_bandwidth",
+   "instance_id": "bb_bw_20_1hr",
+   "last_modified_at": null,
+   "last_modified_by": null,
+   "modification_reason": null,
+   "params": {
+    "period": 20,
+    "std_dev": 2.0
+   },
+   "timescale": "OneHour",
+   "weight": 0.1
+  },
+  {
+   "enabled": false,
+   "indicator_type": "adx",
+   "instance_id": "adx_14_1hr",
+   "params": {
+    "period": 14
+   },
+   "timescale": "OneHour",
+   "weight": 0.2
+  },
+  {
+   "enabled": true,
+   "indicator_type": "cross_context",
+   "instance_id": "cross_1m",
+   "params": {
+    "field": "index_session_ret",
+    "scale_pct": 0.005
+   },
+   "timescale": "OneMinute",
+   "weight": 0.0
+  },
+  {
+   "enabled": true,
+   "indicator_type": "vpin",
+   "instance_id": "vpin_1m",
+   "params": {
+    "bucket_count": 20
+   },
+   "timescale": "OneMinute",
+   "weight": 0.0
+  }
+ ],
+ "parent_config_id": 18,
+ "schema_version": "0.2",
+ "scoring": {
+  "aggregation": "WeightedSumWithGates",
+  "agreement": null,
+  "entry_threshold": 0.58,
+  "exit_threshold": -0.3,
+  "hard_gate_timescales": [],
+  "timescale_weights": {
+   "FiveMinute": 0.6,
+   "OneHour": 0.3,
+   "OneMinute": 0.1
+  }
+ },
+ "session": {
+  "avoid_first_minutes": 0,
+  "entry_cooldown_ms": 30000,
+  "force_exit_by": "15:55",
+  "max_capital_deployed_pct": 0.95,
+  "max_concurrent_positions": 3,
+  "max_daily_loss_pct": 0.1,
+  "max_position_pct": 0.4,
+  "no_new_entries_after": "15:30"
+ },
+ "tickers": [
+  "AMZN",
+  "AAPL",
+  "NVDA",
+  "MSFT"
+ ]
+}

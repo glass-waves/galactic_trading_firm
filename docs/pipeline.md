@@ -306,6 +306,12 @@ not see it.
   (the broker's market fill, or the simulated price ± 5 bps). the decision bar is the same, so "entry
   within one bar" is the parity rule and a one-minute price difference between `replay_<book>.csv`
   and the live trade is not a plumbing fault (audit 2026-10-23).
+- **the replay enforces `session.max_concurrent_positions` (since 2026-12-01).** all tickers of a
+  session run in lockstep (config ticker order at equal timestamps); a flat ticker cannot enter while
+  the others hold the cap, as in the live book. `--no-position-cap` gives the old independent replay.
+  sweep tags are reused by name, so the `live_25` baseline must be re-swept once after the rebuild
+  (`rm data/live_25_*`; `ensure_sweep` rebuilds it), and any candidate tag compared with it too.
+  expected row-25 baseline: ≈ 416 trades / ≈ +3,540 (two 2024 entries — 07-11 AAPL, 07-17 MSFT — drop).
 
 ## 10. where books show up in ops
 

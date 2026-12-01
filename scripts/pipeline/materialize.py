@@ -46,11 +46,29 @@ class PatchError(ValueError):
     pass
 
 
-def validate_patch(patch: dict) -> list[str]:
-    """return a list of problems (empty = ok). unknown keys are errors: the CLI would ignore them silently."""
+def validate_patch(patch: dict, base: dict | None = None) -> list[str]:
+    """return a list of problems (empty = ok). unknown keys are errors: the CLI would ignore them silently.
+    with `base` (the blob the patch applies to) also: a `disable` id that matches no action (it would be
+    a silent no-op; `disable` never touches indicators), and an indicator/action whose instance_id exists
+    in the base with a different indicator_type/action_type (an in-place replace that changes the tool)."""
     problems = []
     if not isinstance(patch, dict):
         return ["patch must be a json object"]
+    if isinstance(base, dict):
+        actions = {a.get("instance_id") for a in base.get("actions") or []}
+        indicators = {i.get("instance_id") for i in base.get("indicators") or []}
+        for d in patch.get("disable") or []:
+            if d not in actions:
+                why = " (it is an indicator: re-declare it with \"enabled\": false)" if d in indicators else ""
+                problems.append(f"'disable' id '{d}' matches no action in the base{why}")
+        for key, tkey in (("indicators", "indicator_type"), ("actions", "action_type")):
+            have = {x.get("instance_id"): x.get(tkey) for x in base.get(key) or []}
+            for x in patch.get(key) or []:
+                if not isinstance(x, dict):
+                    continue
+                iid = x.get("instance_id")
+                if iid in have and x.get(tkey) != have[iid]:
+                    problems.append(f"'{key}' instance_id '{iid}' is a {have[iid]} in the base, the patch makes it a {x.get(tkey)}")
     for k in patch:
         if k not in PATCH_KEYS and k not in META_KEYS:
             problems.append(f"unknown patch key '{k}' (allowed: {', '.join(PATCH_KEYS)}, {', '.join(META_KEYS)})")
@@ -75,6 +93,124 @@ def validate_patch(patch: dict) -> list[str]:
     if "_provenance" in patch and not isinstance(patch["_provenance"], dict):
         problems.append("'_provenance' must be an object")
     return problems
+
+
+# ------------------------------------------------------------------ inert-config lint
+# python mirror of crates/types/src/config.rs `validate()`: same rule ids, same logic. keep in step.
+SIZING_FRACTION_READERS = ("fixed_fractional", "volatility_scaled")
+LIVE_CLOCK_NET_GRACE_MIN = 2
+
+
+def _hm(s) -> int | None:
+    if not isinstance(s, str):
+        return None
+    parts = s.split(":")
+    if len(parts) != 2:
+        return None
+    try:
+        h, m = int(parts[0]), int(parts[1])
+    except ValueError:
+        return None
+    if h < 0 or m < 0:
+        return None
+    return h * 60 + m
+
+
+def _fmt(m: int) -> str:
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
+def validate_blob(blob: dict) -> list[dict]:
+    """lint a config blob for knobs the engine does not act on. returns [{"rule", "message"}, ...]
+    in the same order and with the same rule ids as the rust `types::config::validate`."""
+    out: list[dict] = []
+
+    def warn(rule, message):
+        out.append({"rule": rule, "message": message})
+
+    actions = [a for a in blob.get("actions") or [] if isinstance(a, dict)]
+    on = [a for a in actions if a.get("enabled")]
+
+    def enabled(t):
+        return any(a.get("action_type") == t for a in on)
+
+    session = blob.get("session") or {}
+    mcd = session.get("max_capital_deployed_pct")
+    if isinstance(mcd, (int, float)) and abs(mcd - 1.0) > 1e-9:
+        warn("inert_max_capital_deployed_pct",
+             f"session.max_capital_deployed_pct = {mcd} does nothing: the engine reads it only when "
+             "MarketState.total_deployed_capital is set, and nothing sets it")
+
+    # stable sort by priority == rust sort_by_key; the last one sizes every position
+    sizing = sorted([a for a in on if a.get("phase") == "Sizing"], key=lambda a: a.get("priority", 0))
+    winner = sizing[-1] if sizing else None
+    if len(sizing) > 1:
+        order = ", ".join(f"{a.get('instance_id')}({a.get('action_type')})" for a in sizing)
+        warn("stacked_sizing",
+             f"{len(sizing)} enabled sizing actions [{order}]: the engine evaluates them in priority order "
+             f"(ties: config order) and each overwrites the previous fraction, so only the last "
+             f"({winner.get('instance_id')}) sizes positions")
+
+    tickers = blob.get("tickers") or []
+    indicator_ids = {i.get("instance_id") for i in blob.get("indicators") or [] if isinstance(i, dict)}
+    overrides = blob.get("ticker_overrides") or {}
+    for t in sorted(overrides):
+        ov = overrides[t] or {}
+        if t not in tickers:
+            warn("inert_ticker_override", f"ticker_overrides.{t}: {t} is not in the config's tickers, so the override is never applied")
+        if ov.get("sizing_fraction") is not None:
+            if not (winner and winner.get("action_type") in SIZING_FRACTION_READERS):
+                who = f"{winner.get('instance_id')} ({winner.get('action_type')})" if winner else "none"
+                warn("inert_sizing_fraction_override",
+                     f"ticker_overrides.{t}.sizing_fraction = {ov['sizing_fraction']} does nothing: only fixed_fractional / "
+                     f"volatility_scaled read it, and the sizing action that sizes positions is {who}")
+        if ov.get("entry_threshold") is not None and not enabled("score_threshold_entry"):
+            warn("inert_entry_threshold_override",
+                 f"ticker_overrides.{t}.entry_threshold = {ov['entry_threshold']} does nothing: it reaches only "
+                 "score_threshold_entry (none enabled); scoring.entry_threshold is read by nothing in the engine "
+                 "and entry_window conditions carry their own thresholds")
+        for field, target in (("max_hold_ms", "max_hold_timeout"), ("stop_loss_pct", "fixed_pct_stop"),
+                              ("atr_multiplier", "atr_trailing_stop")):
+            if ov.get(field) is not None and not enabled(target):
+                warn("inert_ticker_override",
+                     f"ticker_overrides.{t}.{field} does nothing: it only rewrites {target} params and no {target} is enabled")
+        for iid in sorted((ov.get("indicator_weights") or {})):
+            if iid not in indicator_ids:
+                warn("inert_ticker_override", f"ticker_overrides.{t}.indicator_weights.{iid} matches no indicator")
+
+    s_force = _hm(session.get("force_exit_by"))
+    closes = []
+    for a in on:
+        if a.get("action_type") == "session_close":
+            m = _hm((a.get("params") or {}).get("force_exit_by", "15:55"))
+            if m is not None:
+                closes.append((a.get("instance_id"), m))
+    if s_force is not None:
+        for cid, m in closes:
+            if m > s_force:
+                warn("unreachable_session_close",
+                     f"session_close {cid} at {_fmt(m)} is later than session.force_exit_by {session.get('force_exit_by')}: "
+                     "the engine's safety net closes at force_exit_by first (live, the trader's clock flattens every "
+                     f"book at force_exit_by + {LIVE_CLOCK_NET_GRACE_MIN} min)")
+    for a in on:
+        if a.get("action_type") != "entry_window":
+            continue
+        ovr = (a.get("params") or {}).get("exit_overrides")
+        w = _hm(ovr.get("force_exit_by")) if isinstance(ovr, dict) else None
+        if w is None:
+            continue
+        earlier = [c for c in closes if c[1] < w]
+        if earlier:
+            cid, c = min(earlier, key=lambda c: c[1])
+            warn("unreachable_window_force_exit",
+                 f"entry_window {a.get('instance_id')} exit_overrides.force_exit_by {_fmt(w)} is later than "
+                 f"session_close {cid} at {_fmt(c)}, which closes the position first")
+        elif s_force is not None and w > s_force + LIVE_CLOCK_NET_GRACE_MIN:
+            warn("unreachable_window_force_exit",
+                 f"entry_window {a.get('instance_id')} exit_overrides.force_exit_by {_fmt(w)} is past "
+                 f"session.force_exit_by {session.get('force_exit_by')} + {LIVE_CLOCK_NET_GRACE_MIN} min: the backtest "
+                 "honours it but the live trader's clock flattens every book then, so live and replay diverge")
+    return out
 
 
 def merge_patches(*patches: dict) -> dict:

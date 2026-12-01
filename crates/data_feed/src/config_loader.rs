@@ -1,5 +1,7 @@
 use std::fmt;
 
+use tracing::warn;
+use types::config::ConfigWarning;
 use types::StrategyConfig;
 
 #[derive(Debug)]
@@ -47,7 +49,9 @@ pub async fn load_config(pool: &sqlx::PgPool) -> Result<(i64, StrategyConfig), C
     .await?;
 
     let (row_id, config_blob) = row.ok_or(ConfigError::NotFound)?;
-    Ok((row_id, parse_and_validate(config_blob)?))
+    let config = parse_and_validate(config_blob)?;
+    log_config_warnings(row_id, &config);
+    Ok((row_id, config))
 }
 
 /// load one specific `config_versions` row by id, whatever its status (shadow books
@@ -62,7 +66,19 @@ pub async fn load_config_by_id(
             .fetch_optional(pool)
             .await?;
     let (row_id, config_blob) = row.ok_or(ConfigError::RowNotFound(id))?;
-    Ok((row_id, parse_and_validate(config_blob)?))
+    let config = parse_and_validate(config_blob)?;
+    log_config_warnings(row_id, &config);
+    Ok((row_id, config))
+}
+
+/// `warn!` once per `types::config::validate` rule hit (inert or unreachable knobs) and
+/// return them, so a caller can forward the list (e.g. one ntfy line per start).
+pub fn log_config_warnings(row_id: i64, config: &StrategyConfig) -> Vec<ConfigWarning> {
+    let warnings = types::config::validate(config);
+    for w in &warnings {
+        warn!(config_row = row_id, rule = w.rule, "config warning: {}", w.message);
+    }
+    warnings
 }
 
 fn parse_and_validate(config_blob: serde_json::Value) -> Result<StrategyConfig, ConfigError> {

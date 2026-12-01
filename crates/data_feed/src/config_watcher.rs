@@ -120,6 +120,11 @@ pub fn try_build_engine(
     ticker: &str,
     capital: f64,
 ) -> Option<engine::TradingEngine> {
+    // lint the config as given (once per build; inert / unreachable knobs, never fatal)
+    for w in types::config::validate(config) {
+        warn!(ticker, rule = w.rule, "config warning: {}", w.message);
+    }
+
     // apply per-ticker overrides if present
     let owned;
     let cfg = if let Some(overrides) = config.ticker_overrides.get(ticker) {

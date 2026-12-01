@@ -8,7 +8,7 @@ use backtest::alpaca_loader::{build_backtest_data, fetch_bars_range, market_hour
 use backtest::config_loader::{load_config_by_id, load_promoted_config_with_id, write_backtest_trades};
 use backtest::replay::{BacktestConfig, BacktestCostConfig, BacktestData};
 use backtest::splits::{load_splits_csv, unadjust_to_date, SplitRecord};
-use backtest::{compute_metrics, load_candles_from_csv, run_backtest, to_json};
+use backtest::{compute_metrics, load_candles_from_csv, run_backtest, run_backtest_multi, to_json};
 use types::scoring::TimescaleScores;
 use chrono::{Duration, NaiveDate};
 use engine::TradeRecord;
@@ -1121,7 +1121,10 @@ async fn main() {
         let splits = resolve_splits(bars_dir.as_deref(), splits_arg.as_deref());
         let raw_bars_arg = get_arg(&args, "--raw-bars-dir");
         let raw_bars_dir = resolve_raw_bars_dir(bars_dir.as_deref(), raw_bars_arg.as_deref());
-        run_date_mode(&date_str, lookback_days, write_db, capital, &cost_config, verbose, output_equity, output_trades_csv, &overrides, bars_dir.as_deref(), dump_ticks.as_deref(), cross_index.as_deref(), config_id, &splits, raw_bars_dir.as_deref()).await;
+        // cross-ticker session.max_concurrent_positions, enforced like the live book
+        // (since 2026-12-01); --no-position-cap replays every ticker independently
+        let position_cap = !args.iter().any(|a| a == "--no-position-cap");
+        run_date_mode(&date_str, lookback_days, write_db, capital, &cost_config, verbose, output_equity, output_trades_csv, &overrides, bars_dir.as_deref(), dump_ticks.as_deref(), cross_index.as_deref(), config_id, &splits, raw_bars_dir.as_deref(), position_cap).await;
     } else if let Some(dir) = get_arg(&args, "--fetch-bars") {
         // build / extend the local 1-minute bar cache used by `--bars-dir`
         let start = get_arg(&args, "--start").expect("--fetch-bars needs --start YYYY-MM-DD");
@@ -1149,7 +1152,7 @@ async fn main() {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db: bool, capital: f64, cost_config: &Option<BacktestCostConfig>, verbose: bool, output_equity: bool, output_trades_csv: bool, overrides: &ConfigOverrides, bars_dir: Option<&str>, dump_ticks: Option<&str>, cross_index: Option<&str>, config_id: Option<i64>, splits: &[SplitRecord], raw_bars_dir: Option<&str>) {
+async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db: bool, capital: f64, cost_config: &Option<BacktestCostConfig>, verbose: bool, output_equity: bool, output_trades_csv: bool, overrides: &ConfigOverrides, bars_dir: Option<&str>, dump_ticks: Option<&str>, cross_index: Option<&str>, config_id: Option<i64>, splits: &[SplitRecord], raw_bars_dir: Option<&str>, position_cap: bool) {
     dotenvy::dotenv().ok();
 
     // file + console layered logging
@@ -1242,6 +1245,10 @@ async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db
     if let Some(ref time) = overrides.no_new_entries_after {
         config.session.no_new_entries_after = time.clone();
     }
+    // inert / unreachable knobs in the config as replayed (after overrides and --patch-json)
+    for w in types::config::validate(&config) {
+        eprintln!("CONFIG_WARNING: [{}] {}", w.rule, w.message);
+    }
 
     // warm-up: the CLI's --lookback-days when given (unchanged), else the config's own
     // session.warmup_days after overrides / --patch-json
@@ -1325,6 +1332,9 @@ async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db
     #[allow(clippy::type_complexity)]
     let mut ticker_results: Vec<(String, f64, usize, Vec<TradeRecord>, Vec<(TimescaleScores, TimescaleScores)>, Vec<String>, f64, Option<chrono::DateTime<chrono::Utc>>, usize, usize)> = Vec::new();
 
+    // phase 1: load every ticker's bars and build its effective config
+    let mut runs: Vec<(BacktestConfig, BacktestData)> = Vec::new();
+    let mut run_sessions: Vec<types::config::SessionConfig> = Vec::new();
     for ticker in &config.tickers {
         let loaded = match bars_dir {
             Some(dir) => load_cached_bars(dir, ticker, lookback_start, date, splits, raw_bars_dir),
@@ -1386,8 +1396,24 @@ async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db
             window_exit_overrides: overrides.window_exit_overrides(),
             record_ticks: dump_ticks.is_some(),
         };
+        runs.push((backtest_config, backtest_data));
+        run_sessions.push(effective.session.clone());
+    }
 
-        match run_backtest(&backtest_config, &backtest_data) {
+    // phase 2: replay. all tickers in lockstep (config ticker order at equal timestamps)
+    // under the cross-ticker position cap, as the live book trades them
+    let cap = if position_cap {
+        Some(config.session.max_concurrent_positions as usize)
+    } else {
+        eprintln!("position cap: OFF (--no-position-cap): tickers replayed independently");
+        None
+    };
+    let results = run_backtest_multi(&runs, cap);
+
+    // phase 3: per-ticker reporting, in config ticker order
+    for (((backtest_config, _), session), outcome) in runs.iter().zip(run_sessions.iter()).zip(results) {
+        let ticker = &backtest_config.ticker;
+        match outcome {
             Ok(result) => {
                 // filter trades to target date's market hours only,
                 // keeping scores parallel with their trades
@@ -1422,7 +1448,7 @@ async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db
                     // --dump-window-only: stop the dump at session.no_new_entries_after (ET)
                     let dump_close = if std::env::var("BACKTEST_DUMP_WINDOW_ONLY").is_ok() {
                         use chrono::Timelike;
-                        let cutoff = &effective.session.no_new_entries_after;
+                        let cutoff = &session.no_new_entries_after;
                         let mins: u32 = cutoff.split_once(':').and_then(|(h, m)| Some(h.parse::<u32>().ok()? * 60 + m.parse::<u32>().ok()?)).unwrap_or(24 * 60);
                         result.ticks.iter().map(|t| t.timestamp).filter(|ts| { let l = ts.with_timezone(&chrono_tz::US::Eastern); l.hour() * 60 + l.minute() < mins }).max().unwrap_or(target_open_utc)
                     } else {
@@ -1645,6 +1671,9 @@ fn run_legacy_mode(args: &[String], capital: f64, cost_config: &Option<BacktestC
             process::exit(1);
         }
     };
+    for w in types::config::validate(&strategy_config) {
+        eprintln!("CONFIG_WARNING: [{}] {}", w.rule, w.message);
+    }
 
     // load candle data from CSV
     let csv_data = match fs::read_to_string(&data_path) {

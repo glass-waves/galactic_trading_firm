@@ -183,147 +183,272 @@ pub struct TickEquityPoint {
 }
 
 /// run a backtest: replay historical data through a trading engine and collect results.
+///
+/// one ticker, no cross-ticker position cap. `run_backtest_multi` drives several of
+/// these in lockstep and enforces `session.max_concurrent_positions` like the live book.
 pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<BacktestResult, String> {
-    let ind_reg = default_indicator_registry();
-    let indicators = build_indicators(&config.indicator_configs, &ind_reg)?;
+    let mut replay = TickerReplay::new(config, data)?;
+    while !replay.done() {
+        replay.step(false);
+    }
+    Ok(replay.finish())
+}
 
-    let act_reg = default_action_registry();
-    let actions = build_actions(&config.action_configs, &act_reg)?;
+/// run several tickers' backtests in lockstep and enforce a cross-ticker position cap,
+/// mirroring the live book (`data_feed::book::Book::on_bar`): before a ticker's bar, if it
+/// holds no position and the other tickers hold `>= cap` positions, its entries are
+/// blocked (`MarketState.entries_blocked`); exits always run.
+///
+/// candle streams are merged by timestamp. at equal timestamps tickers are ticked in
+/// the order of `runs` (the config's ticker order) — live order is bar arrival order,
+/// which is nondeterministic; the replay must be deterministic.
+///
+/// a ticker "holds" a position from its entry signal (the fill is deferred to the next
+/// bar's open) until its exit signal — what the live engine's `has_position` reports.
+///
+/// `cap = None` runs every ticker independently (identical to `run_backtest` per ticker).
+/// results come back in the order of `runs`.
+pub fn run_backtest_multi(
+    runs: &[(BacktestConfig, BacktestData)],
+    cap: Option<usize>,
+) -> Vec<Result<BacktestResult, String>> {
+    let mut replays: Vec<Result<TickerReplay<'_>, String>> =
+        runs.iter().map(|(c, d)| TickerReplay::new(c, d)).collect();
 
-    let mut engine = TradingEngine::new(
-        indicators,
-        config.indicator_configs.clone(),
-        config.scoring_config.clone(),
-        actions.entry,
-        actions.monitor,
-        actions.exit,
-        actions.sizing,
-        config.ticker.clone(),
-        config.initial_capital,
-        config.session_config.clone(),
-    );
+    loop {
+        // earliest pending bar across all tickers
+        let next_ts = replays
+            .iter()
+            .filter_map(|r| r.as_ref().ok().and_then(|r| r.next_timestamp()))
+            .min();
+        let Some(ts) = next_ts else { break };
 
-    // extract max_hold_ms from action configs for position context meta-indicators
-    let max_hold_ms = config
-        .action_configs
-        .iter()
-        .find(|a| a.action_type == "max_hold_timeout")
-        .and_then(|a| a.params.get("max_hold_ms"))
-        .and_then(|v| v.as_i64())
-        .unwrap_or(2_700_000);
-    engine.set_max_hold_ms(max_hold_ms);
-
-    // apply per-window exit overrides
-    let mut window_overrides = engine::window_exit_overrides_from_configs(&config.action_configs);
-    window_overrides.extend(config.window_exit_overrides.clone());
-    if !window_overrides.is_empty() {
-        engine.set_window_exit_overrides(window_overrides);
+        for idx in 0..replays.len() {
+            let due = matches!(&replays[idx], Ok(r) if r.next_timestamp() == Some(ts));
+            if !due {
+                continue;
+            }
+            let block_if_flat = match cap {
+                Some(cap) => {
+                    let others = replays
+                        .iter()
+                        .enumerate()
+                        .filter(|(j, r)| *j != idx && matches!(r, Ok(r) if r.holds_position()))
+                        .count();
+                    others >= cap
+                }
+                None => false,
+            };
+            if let Ok(r) = replays[idx].as_mut() {
+                r.step(block_if_flat);
+            }
+        }
     }
 
-    let cost = config.cost_config.clone().unwrap_or_default();
+    replays.into_iter().map(|r| r.map(TickerReplay::finish)).collect()
+}
 
-    let primary_candles = data
-        .candles
-        .get(&data.primary_timescale)
-        .ok_or_else(|| format!("no candles for primary timescale {:?}", data.primary_timescale))?;
+// deferred fill state for next-bar execution.
+// when the engine signals an entry/exit, we undo it and re-execute on the next bar.
+struct DeferredEntry {
+    position: Position,
+    scores: TimescaleScores,
+    entry_reason: String,
+}
+struct DeferredExit {
+    exit_reason: ExitReason,
+    scores: TimescaleScores,
+}
 
-    if primary_candles.is_empty() {
-        return Err("no candle data provided".to_string());
-    }
-
-    let start_time = primary_candles.first().unwrap().timestamp;
-    let end_time = primary_candles.last().unwrap().timestamp;
-
-    // same rolling-window size as MarketStateBuilder::new(200) in the live trader
-    let mut aggregator = if data.primary_timescale == Timescale::OneMinute {
-        Some(CandleAggregator::new(LIVE_CANDLE_WINDOW))
-    } else {
-        None
-    };
-
+/// one ticker's replay state, stepped one primary bar at a time.
+struct TickerReplay<'a> {
+    config: &'a BacktestConfig,
+    data: &'a BacktestData,
+    primary_candles: &'a [Candle],
+    engine: TradingEngine,
+    cost: BacktestCostConfig,
+    start_time: DateTime<Utc>,
+    end_time: DateTime<Utc>,
+    aggregator: Option<CandleAggregator>,
+    /// 1-based index of the next primary bar to replay
+    next: usize,
     // track entry scores per position so we can pair them with exit scores
-    let mut pending_entry_scores: Option<TimescaleScores> = None;
-    let mut trade_scores: Vec<(TimescaleScores, TimescaleScores)> = Vec::new();
+    pending_entry_scores: Option<TimescaleScores>,
+    trade_scores: Vec<(TimescaleScores, TimescaleScores)>,
     // track entry reasons per trade (e.g. "window:candle_reversal")
-    let mut pending_entry_reason: Option<String> = None;
-    let mut trade_entry_reasons: Vec<String> = Vec::new();
-
-    // deferred fill state for next-bar execution.
-    // when the engine signals an entry/exit, we undo it and re-execute on the next bar.
-    struct DeferredEntry {
-        position: Position,
-        scores: TimescaleScores,
-        entry_reason: String,
-    }
-    struct DeferredExit {
-        exit_reason: ExitReason,
-        scores: TimescaleScores,
-    }
-    let mut deferred_entry: Option<DeferredEntry> = None;
-    let mut deferred_exit: Option<DeferredExit> = None;
-
+    pending_entry_reason: Option<String>,
+    trade_entry_reasons: Vec<String>,
+    deferred_entry: Option<DeferredEntry>,
+    deferred_exit: Option<DeferredExit>,
     // cumulative VWAP tracking
-    let mut cum_tp_vol = 0.0_f64; // sum(typical_price * volume)
-    let mut cum_vol = 0.0_f64;    // sum(volume)
-    let mut vwap_day: Option<chrono::NaiveDate> = None;
-
+    cum_tp_vol: f64, // sum(typical_price * volume)
+    cum_vol: f64,    // sum(volume)
+    vwap_day: Option<chrono::NaiveDate>,
     // tick-level equity tracking for drawdown
-    let mut tick_equity_curve: Vec<TickEquityPoint> = Vec::new();
-    let mut realized_pnl = 0.0_f64;
-
-    let mut ticks: Vec<TickRow> = Vec::new();
-
+    tick_equity_curve: Vec<TickEquityPoint>,
+    realized_pnl: f64,
+    ticks: Vec<TickRow>,
     // score diagnostics for no-trade day analysis
-    let mut max_composite = f64::NEG_INFINITY;
-    let mut max_composite_time: Option<DateTime<Utc>> = None;
-    let mut positive_score_ticks: usize = 0;
-    let mut total_ticks: usize = 0;
+    max_composite: f64,
+    max_composite_time: Option<DateTime<Utc>>,
+    positive_score_ticks: usize,
+    total_ticks: usize,
+}
 
-    // replay tick by tick: at each tick, provide candles up to that point
-    for i in 1..=primary_candles.len() {
+impl<'a> TickerReplay<'a> {
+    fn new(config: &'a BacktestConfig, data: &'a BacktestData) -> Result<Self, String> {
+        let ind_reg = default_indicator_registry();
+        let indicators = build_indicators(&config.indicator_configs, &ind_reg)?;
+
+        let act_reg = default_action_registry();
+        let actions = build_actions(&config.action_configs, &act_reg)?;
+
+        let mut engine = TradingEngine::new(
+            indicators,
+            config.indicator_configs.clone(),
+            config.scoring_config.clone(),
+            actions.entry,
+            actions.monitor,
+            actions.exit,
+            actions.sizing,
+            config.ticker.clone(),
+            config.initial_capital,
+            config.session_config.clone(),
+        );
+
+        // extract max_hold_ms from action configs for position context meta-indicators
+        let max_hold_ms = config
+            .action_configs
+            .iter()
+            .find(|a| a.action_type == "max_hold_timeout")
+            .and_then(|a| a.params.get("max_hold_ms"))
+            .and_then(|v| v.as_i64())
+            .unwrap_or(2_700_000);
+        engine.set_max_hold_ms(max_hold_ms);
+
+        // apply per-window exit overrides
+        let mut window_overrides = engine::window_exit_overrides_from_configs(&config.action_configs);
+        window_overrides.extend(config.window_exit_overrides.clone());
+        if !window_overrides.is_empty() {
+            engine.set_window_exit_overrides(window_overrides);
+        }
+
+        let cost = config.cost_config.clone().unwrap_or_default();
+
+        let primary_candles = data
+            .candles
+            .get(&data.primary_timescale)
+            .ok_or_else(|| format!("no candles for primary timescale {:?}", data.primary_timescale))?;
+
+        if primary_candles.is_empty() {
+            return Err("no candle data provided".to_string());
+        }
+
+        let start_time = primary_candles.first().unwrap().timestamp;
+        let end_time = primary_candles.last().unwrap().timestamp;
+
+        // same rolling-window size as MarketStateBuilder::new(200) in the live trader
+        let aggregator = if data.primary_timescale == Timescale::OneMinute {
+            Some(CandleAggregator::new(LIVE_CANDLE_WINDOW))
+        } else {
+            None
+        };
+
+        Ok(Self {
+            config,
+            data,
+            primary_candles: primary_candles.as_slice(),
+            engine,
+            cost,
+            start_time,
+            end_time,
+            aggregator,
+            next: 1,
+            pending_entry_scores: None,
+            trade_scores: Vec::new(),
+            pending_entry_reason: None,
+            trade_entry_reasons: Vec::new(),
+            deferred_entry: None,
+            deferred_exit: None,
+            cum_tp_vol: 0.0,
+            cum_vol: 0.0,
+            vwap_day: None,
+            tick_equity_curve: Vec::new(),
+            realized_pnl: 0.0,
+            ticks: Vec::new(),
+            max_composite: f64::NEG_INFINITY,
+            max_composite_time: None,
+            positive_score_ticks: 0,
+            total_ticks: 0,
+        })
+    }
+
+    fn done(&self) -> bool {
+        self.next > self.primary_candles.len()
+    }
+
+    fn next_timestamp(&self) -> Option<DateTime<Utc>> {
+        self.primary_candles.get(self.next - 1).map(|c| c.timestamp)
+    }
+
+    /// whether this ticker counts against the cross-ticker cap right now: an entry
+    /// signalled (fill pending) or a position held whose exit has not been signalled.
+    fn holds_position(&self) -> bool {
+        self.deferred_entry.is_some()
+            || (self.engine.has_position() && self.deferred_exit.is_none())
+    }
+
+    /// replay the next primary bar. `block_if_flat`: the cross-ticker cap is reached,
+    /// so if this ticker holds no position after this bar's deferred fills, entries
+    /// are blocked for this tick (exits still run).
+    fn step(&mut self, block_if_flat: bool) {
+        let i = self.next;
+        self.next += 1;
+        let primary_candles = self.primary_candles;
+        let config = self.config;
         let last_candle = &primary_candles[i - 1];
 
         // session VWAP resets on each new eastern date, exactly like the live
         // MarketStateBuilder (before 2026-09-26 it accumulated over the whole lookback,
         // which made vwap_distance disagree with the live trader)
         let bar_day = last_candle.timestamp.with_timezone(&chrono_tz::US::Eastern).date_naive();
-        if vwap_day != Some(bar_day) {
-            vwap_day = Some(bar_day);
-            cum_tp_vol = 0.0;
-            cum_vol = 0.0;
+        if self.vwap_day != Some(bar_day) {
+            self.vwap_day = Some(bar_day);
+            self.cum_tp_vol = 0.0;
+            self.cum_vol = 0.0;
         }
         // update cumulative VWAP
         let typical_price = (last_candle.high + last_candle.low + last_candle.close) / 3.0;
-        cum_tp_vol += typical_price * last_candle.volume;
-        cum_vol += last_candle.volume;
-        let session_vwap = if cum_vol > 0.0 { cum_tp_vol / cum_vol } else { last_candle.close };
+        self.cum_tp_vol += typical_price * last_candle.volume;
+        self.cum_vol += last_candle.volume;
+        let session_vwap = if self.cum_vol > 0.0 { self.cum_tp_vol / self.cum_vol } else { last_candle.close };
 
         // execute deferred fills from previous bar's signals at this bar's open
-        if let Some(entry) = deferred_entry.take() {
-            let adjusted_fill = cost.adjust_entry_price(last_candle.open, entry.position.direction);
-            let _ = engine.force_open_position(
+        if let Some(entry) = self.deferred_entry.take() {
+            let adjusted_fill = self.cost.adjust_entry_price(last_candle.open, entry.position.direction);
+            let _ = self.engine.force_open_position(
                 entry.position.ticker,
                 entry.position.direction,
                 adjusted_fill,
                 entry.position.size,
                 last_candle.timestamp,
             );
-            pending_entry_scores = Some(entry.scores);
-            pending_entry_reason = Some(entry.entry_reason);
+            self.pending_entry_scores = Some(entry.scores);
+            self.pending_entry_reason = Some(entry.entry_reason);
         }
 
-        if let Some(exit) = deferred_exit.take() {
-            let exit_direction = engine.current_position().map(|p| p.direction).unwrap_or(TradeDirection::Long);
-            let adjusted_fill = cost.adjust_exit_price(last_candle.open, exit_direction);
-            if let Some(trade) = engine.force_close_position(
+        if let Some(exit) = self.deferred_exit.take() {
+            let exit_direction = self.engine.current_position().map(|p| p.direction).unwrap_or(TradeDirection::Long);
+            let adjusted_fill = self.cost.adjust_exit_price(last_candle.open, exit_direction);
+            if let Some(trade) = self.engine.force_close_position(
                 adjusted_fill,
                 last_candle.timestamp,
                 exit.exit_reason,
             ) {
-                realized_pnl += trade.pnl;
-                let entry_scores = pending_entry_scores.take().unwrap_or_default();
-                trade_scores.push((entry_scores, exit.scores));
-                trade_entry_reasons.push(pending_entry_reason.take().unwrap_or_default());
+                self.realized_pnl += trade.pnl;
+                let entry_scores = self.pending_entry_scores.take().unwrap_or_default();
+                self.trade_scores.push((entry_scores, exit.scores));
+                self.trade_entry_reasons.push(self.pending_entry_reason.take().unwrap_or_default());
             }
         }
 
@@ -336,16 +461,20 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
         // completed 09:30–09:34 five-minute candle and the 09:30–10:29 hourly
         // candle, closes included. every backtest result before 2026-09-11 has
         // that look-ahead in it.)
-        let candle_map: HashMap<Timescale, Vec<Candle>> = if let Some(agg) = aggregator.as_mut() {
+        let candle_map: HashMap<Timescale, Vec<Candle>> = if let Some(agg) = self.aggregator.as_mut() {
             agg.on_candle(last_candle.clone());
             agg.candle_windows()
         } else {
             // non-1-minute primary (legacy csv mode): only the primary series is
             // available, growing window, no higher timescales.
             let mut m = HashMap::new();
-            m.insert(data.primary_timescale, primary_candles[..i].to_vec());
+            m.insert(self.data.primary_timescale, primary_candles[..i].to_vec());
             m
         };
+
+        // cross-ticker capacity (live book.rs): a flat ticker may not enter while the
+        // other tickers already hold the cap. a ticker with a position still ticks normally.
+        let entries_blocked = block_if_flat && !self.engine.has_position();
 
         let mut market = MarketState {
             last_price: last_candle.close,
@@ -355,19 +484,19 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
             candles: candle_map,
             spread: 0.02,
             session_vwap,
-            session_volume: cum_vol,
+            session_volume: self.cum_vol,
             position_context: None,
             session_progress: None,
-            entries_blocked: false,
+            entries_blocked,
             total_deployed_capital: None,
             total_initial_capital: None,
             index_return: None,
             cross_ticker_correlation: None,
-            cross: data.cross_by_ts.as_ref().and_then(|m| m.get(&last_candle.timestamp).copied()),
+            cross: self.data.cross_by_ts.as_ref().and_then(|m| m.get(&last_candle.timestamp).copied()),
         };
 
         // position state as the engine sees it going into this tick
-        let (pos_str, pos_unreal, pos_hold) = match engine.current_position() {
+        let (pos_str, pos_unreal, pos_hold) = match self.engine.current_position() {
             Some(p) => (
                 match p.direction {
                     TradeDirection::Long => "long",
@@ -379,10 +508,10 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
             None => ("", None, None),
         };
 
-        let result = engine.on_tick(&mut market);
+        let result = self.engine.on_tick(&mut market);
 
         if config.record_ticks {
-            ticks.push(TickRow {
+            self.ticks.push(TickRow {
                 timestamp: last_candle.timestamp,
                 open: last_candle.open,
                 high: last_candle.high,
@@ -410,13 +539,13 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
         }
 
         // track score diagnostics
-        total_ticks += 1;
-        if result.scores.composite > max_composite {
-            max_composite = result.scores.composite;
-            max_composite_time = Some(last_candle.timestamp);
+        self.total_ticks += 1;
+        if result.scores.composite > self.max_composite {
+            self.max_composite = result.scores.composite;
+            self.max_composite_time = Some(last_candle.timestamp);
         }
         if result.scores.composite > 0.0 {
-            positive_score_ticks += 1;
+            self.positive_score_ticks += 1;
         }
 
         match &result.event {
@@ -424,12 +553,12 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
                 if i < primary_candles.len() {
                     // undo the position and defer to next bar
                     let entry_blocked = config.session_config.as_ref().is_some_and(|sc| {
-                        !entry_allowed(&last_candle.timestamp, sc, &start_time)
+                        !entry_allowed(&last_candle.timestamp, sc, &self.start_time)
                     });
 
-                    if let Some(pos) = engine.undo_last_open() {
+                    if let Some(pos) = self.engine.undo_last_open() {
                         if !entry_blocked {
-                            deferred_entry = Some(DeferredEntry {
+                            self.deferred_entry = Some(DeferredEntry {
                                 position: pos,
                                 scores: result.scores.clone(),
                                 entry_reason: result.entry_reason.clone(),
@@ -441,25 +570,25 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
                 // if last bar, signal is dropped (no next bar to fill).
                 // undo the position since we can't defer.
                 else {
-                    engine.undo_last_open();
+                    self.engine.undo_last_open();
                 }
             }
             TickEvent::PositionClosed => {
                 if i < primary_candles.len() {
                     // undo the close and defer to next bar
-                    if let Some(trade) = engine.undo_last_close() {
-                        deferred_exit = Some(DeferredExit {
+                    if let Some(trade) = self.engine.undo_last_close() {
+                        self.deferred_exit = Some(DeferredExit {
                             exit_reason: trade.exit_reason.clone(),
                             scores: result.scores.clone(),
                         });
                     }
                 } else {
                     // last bar — exit stays at close (can't defer)
-                    let entry_scores = pending_entry_scores.take().unwrap_or_default();
-                    trade_scores.push((entry_scores, result.scores.clone()));
-                    trade_entry_reasons.push(pending_entry_reason.take().unwrap_or_default());
-                    if let Some(trade) = engine.completed_trades().last() {
-                        realized_pnl += trade.pnl;
+                    let entry_scores = self.pending_entry_scores.take().unwrap_or_default();
+                    self.trade_scores.push((entry_scores, result.scores.clone()));
+                    self.trade_entry_reasons.push(self.pending_entry_reason.take().unwrap_or_default());
+                    if let Some(trade) = self.engine.completed_trades().last() {
+                        self.realized_pnl += trade.pnl;
                     }
                 }
             }
@@ -467,44 +596,49 @@ pub fn run_backtest(config: &BacktestConfig, data: &BacktestData) -> Result<Back
         }
 
         // track tick-level equity (realized + unrealized)
-        let unrealized = engine
+        let unrealized = self
+            .engine
             .current_position()
             .map(|p| p.unrealized_pnl)
             .unwrap_or(0.0);
-        tick_equity_curve.push(TickEquityPoint {
+        self.tick_equity_curve.push(TickEquityPoint {
             timestamp: last_candle.timestamp,
-            equity: config.initial_capital + realized_pnl + unrealized,
+            equity: config.initial_capital + self.realized_pnl + unrealized,
         });
     }
 
-    // drop any deferred signals that never got filled (data ended)
+    fn finish(self) -> BacktestResult {
+        // any deferred signals that never got filled (data ended) are dropped
+        let trades = self.engine.completed_trades().to_vec();
+        let (metrics, equity_curve) = compute_metrics(
+            &trades,
+            self.config.initial_capital,
+            self.start_time,
+            self.end_time,
+            &self.tick_equity_curve,
+        );
 
-    let trades = engine.completed_trades().to_vec();
-    let (metrics, equity_curve) =
-        compute_metrics(&trades, config.initial_capital, start_time, end_time, &tick_equity_curve);
+        // normalize max_composite if no ticks processed
+        let max_composite = if self.max_composite == f64::NEG_INFINITY { 0.0 } else { self.max_composite };
 
-    // normalize max_composite if no ticks processed
-    if max_composite == f64::NEG_INFINITY {
-        max_composite = 0.0;
+        BacktestResult {
+            config_id: "backtest".to_string(),
+            ticker: self.config.ticker.clone(),
+            start_time: self.start_time,
+            end_time: self.end_time,
+            initial_capital: self.config.initial_capital,
+            trades,
+            trade_scores: self.trade_scores,
+            trade_entry_reasons: self.trade_entry_reasons,
+            equity_curve,
+            metrics,
+            max_composite,
+            max_composite_time: self.max_composite_time,
+            positive_score_ticks: self.positive_score_ticks,
+            total_ticks: self.total_ticks,
+            ticks: self.ticks,
+        }
     }
-
-    Ok(BacktestResult {
-        config_id: "backtest".to_string(),
-        ticker: config.ticker.clone(),
-        start_time,
-        end_time,
-        initial_capital: config.initial_capital,
-        trades,
-        trade_scores,
-        trade_entry_reasons,
-        equity_curve,
-        metrics,
-        max_composite,
-        max_composite_time,
-        positive_score_ticks,
-        total_ticks,
-        ticks,
-    })
 }
 
 /// parse candle data from CSV format: timestamp_epoch,open,high,low,close,volume

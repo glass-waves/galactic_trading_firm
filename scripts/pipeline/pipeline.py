@@ -3,7 +3,7 @@
 evaluation gate → promotion proposal → human promotes (docs/plans/2026-09-26_pipeline_and_books.md §4, §9).
 
   pipeline.py propose --name NAME --kind ticker --ticker T [--gate default-ticker] [--notes ...] [--source human]
-  pipeline.py propose --name NAME --kind config --patch FILE.json [--patch FILE2.json] [--tickers A,B]
+  pipeline.py propose --name NAME --kind config --patch FILE.json [--patch FILE2.json] [--tickers A,B] [--allow-inert]
                       [--gate volume-config|quality-config|stress-mode|additive-config|sizing-config|standalone-strategy] [--base ROW] [--notes ...]
   pipeline.py list [--stage S]
   pipeline.py show NAME
@@ -436,11 +436,25 @@ def cmd_propose(a) -> int:
         tickers = [x.strip().upper() for x in a.tickers.split(",") if x.strip()] if a.tickers else None
         if tickers:
             patch["tickers"] = tickers
-        known = {x.get("instance_id") for x in base_blob.get("actions", [])}
-        for d in patch.get("disable", []):
-            if d not in known:
-                log(f"warning: disable '{d}' matches no action in row {base_id}")
-        materialize.apply_patch(base_blob, patch)  # raises on a malformed patch
+        problems = materialize.validate_patch(patch, base_blob)
+        if problems:
+            raise PipelineError(f"patch vs row {base_id}: " + "; ".join(problems))
+        blob = materialize.apply_patch(base_blob, patch)  # raises on a malformed patch
+        # inert-config lint (mirror of types::config::validate): refuse a candidate whose patch
+        # introduces a knob the engine never reads; warnings the base row already carries are shown only
+        inherited = {(w["rule"], w["message"]) for w in materialize.validate_blob(base_blob)}
+        warns = materialize.validate_blob(blob)
+        for w in warns:
+            if (w["rule"], w["message"]) in inherited:
+                log(f"note (inherited from row {base_id}): [{w['rule']}] {w['message']}")
+        new = [w for w in warns if (w["rule"], w["message"]) not in inherited]
+        if new:
+            for w in new:
+                print(f"[pipeline] CONFIG_WARNING: [{w['rule']}] {w['message']}", file=sys.stderr)
+            if not a.allow_inert:
+                raise PipelineError(f"materialized blob has {len(new)} inert/unreachable knob(s) the base row does not; "
+                                    "fix the patch or pass --allow-inert")
+            log(f"--allow-inert: proposing despite {len(new)} config warning(s)")
         for key in ("indicators", "actions"):
             ids = [x.get("instance_id") for x in patch.get(key, [])]
             dup = sorted({i for i in ids if ids.count(i) > 1 or i in {x.get("instance_id") for x in base_blob.get(key, [])}})
@@ -1394,6 +1408,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--notes")
     p.add_argument("--source", default="human", help="human | routine | scout | agent")
     p.add_argument("--force", action="store_true", help="ignore a cooldown")
+    p.add_argument("--allow-inert", action="store_true", help="propose even if the patch adds config knobs the engine never reads (materialize.validate_blob)")
     p.add_argument("--cells-scanned", type=int, help="candidate is the best of N grid cells in the study that produced it (selection-discount note in show/report)")
     p.add_argument("--study", help="path to the research report, e.g. research/trigger/2026-10-02_entry_trigger_study.md")
     p.add_argument("--loyo", choices=["stable", "unstable", "n/a"], help="leave-one-year-out verdict from the study, if one was run")
