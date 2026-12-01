@@ -10,6 +10,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 set -a; source .env; set +a
 D="${1:-$(TZ=America/New_York date +%F)}"
+# holiday / weekend: nothing traded, nothing to export (scripts/trading_day.sh: 1 = closed, 2 = unknown → proceed)
+./scripts/trading_day.sh "$D" >/dev/null 2>&1; TD_RC=$?
+if (( TD_RC == 1 )); then echo "export: $D is not an exchange session — nothing to export"; exit 0; fi
 LIVE_DIR="${LIVE_DIR:-data/live}"
 OUT="$LIVE_DIR/$D"; mkdir -p "$OUT"
 Q() { ./scripts/psql.sh -At -c "$1" </dev/null; }
@@ -51,18 +54,7 @@ journalctl --user -u paper-trader.service --since "$D 00:00" --until "$D 23:59" 
 
 # same-day bars from the bar cache (free plan: bars available ~16 min after the close).
 # IEX: the union of every enabled book's tickers (+ SPY), so trial tickers accumulate history.
-UNION="$(Q "select string_agg(t, ',' order by t) from (
-  select distinct unnest(coalesce(b.tickers,
-           (select array(select jsonb_array_elements_text(cv.config_blob->'tickers')) from config_versions cv
-             where cv.id = coalesce(b.config_version_id, (select max(id) from config_versions where status='promoted'))))) as t
-  from books b where b.enabled
-  union select 'SPY') s" || true)"
-UNION="${UNION:-AAPL,AMZN,NVDA,MSFT,SPY}"
-# every symbol already in a cache dir is kept current too (the nightly pretest and the universe
-# screens read them; 35 names silently froze on 2026-10-13 when only the live union was fetched)
-cached() { ls "$1"/*.csv 2>/dev/null | xargs -n1 basename 2>/dev/null | sed 's/\.csv$//' | paste -sd, -; }
-ALL_SIP="$(python3 -c "import sys; print(','.join(sorted(set(sys.argv[1].split(',')) | set(filter(None, sys.argv[2].split(','))))))" "AAPL,AMZN,NVDA,MSFT,SPY" "$(cached data/bars)")"
-ALL_IEX="$(python3 -c "import sys; print(','.join(sorted(set(sys.argv[1].split(',')) | set(filter(None, sys.argv[2].split(','))))))" "$UNION" "$(cached data/bars_iex)")"
+source scripts/lib/bar_tickers.sh   # UNION / ALL_SIP / ALL_IEX (shared with backfill_bars.sh)
 # split-adjusted by default (since 2026-10-14; no flag needed). appending never re-adjusts the
 # older bars, so a split after the cache was built shows up as a WARNING from --fetch-bars: surface it.
 # the _raw dirs (unadjusted) are permanent inputs to point-in-time replay, not a temporary backup:
@@ -81,6 +73,8 @@ if [[ -s "$OUT/bar_cache_warnings.log" ]]; then
 else
     rm -f "$OUT/bar_cache_warnings.log"
 fi
+# close any hole in the bar caches (machine off, missed run); silent when there is none
+./scripts/backfill_bars.sh 30 >/dev/null 2>&1 </dev/null || true
 # live streams and warms up on IEX (since 2026-09-24), so the like-for-like replay is on the IEX cache
 ./target/release/backtest --date "$D" --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY 2>/dev/null > "$OUT/replay_trades.csv" || true
 ./target/release/backtest --date "$D" --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars --cross-index SPY 2>/dev/null > "$OUT/replay_trades_sip.csv" || true

@@ -39,8 +39,16 @@ touch "$STATE"
 HM="$(TZ=America/New_York date +%H%M)"; DOW="$(TZ=America/New_York date +%u)"
 PSQL="$ROOT/scripts/psql.sh"
 
-# outside weekdays 09:25–16:08 ET there is nothing to watch
-if [[ "$DRY_RUN" != "1" ]] && { (( DOW > 5 )) || (( 10#$HM < 925 )) || (( 10#$HM > 1608 )); }; then exit 0; fi
+# exchange calendar (scripts/trading_day.sh: the trader's logs/session_today.json, else one GET /v2/calendar):
+# a closed day (holiday / weekend) has nothing to watch; an early close ends the window at close + 8 min.
+SESSION_CLOSE_HM=1600; SESSION_KNOWN=0
+if [[ "$DRY_RUN" != "1" ]]; then
+    CAL="$("$ROOT/scripts/trading_day.sh" "$TODAY" 2>/dev/null)"; CAL_RC=$?
+    if (( CAL_RC == 1 )); then exit 0; fi
+    if (( CAL_RC == 0 )) && [[ "$CAL" =~ ^[0-9:]+\ ([0-9]{2}):([0-9]{2})$ ]]; then SESSION_CLOSE_HM="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; SESSION_KNOWN=1; fi
+fi
+# outside 09:25 ET – close + 8 min there is nothing to watch
+if [[ "$DRY_RUN" != "1" ]] && { (( DOW > 5 )) || (( 10#$HM < 925 )) || (( 10#$HM > 10#$SESSION_CLOSE_HM + 8 )); }; then exit 0; fi
 
 alert() {  # level key message
     local level="$1" key="$2" msg="$3"
@@ -93,6 +101,8 @@ if [[ "$FE" =~ ^([0-9]{1,2}):([0-9]{2})$ ]]; then
     (( FE_LIMIT % 100 >= 60 )) && FE_LIMIT=$(( FE_LIMIT + 40 ))
     (( FE_LIMIT > 1601 )) && FE_LIMIT=1601
 fi
+# early close: the trader clamps every book's force_exit_by to close − 5 min, so the late check follows the real day
+if (( SESSION_KNOWN == 1 )) && (( 10#$SESSION_CLOSE_HM < 1600 )) && (( FE_LIMIT > 10#$SESSION_CLOSE_HM + 1 )); then FE_LIMIT=$(( 10#$SESSION_CLOSE_HM + 1 )); fi
 PRIMARY_TICKERS=""
 while IFS='|' read -r t brk pos hold; do
     [[ -z "$t" ]] && continue

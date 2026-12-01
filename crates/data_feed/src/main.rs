@@ -38,9 +38,10 @@ use data_feed::config_loader::{load_config, load_config_by_id};
 use data_feed::config_watcher::ConfigWatcher;
 use data_feed::cross_tracker::CrossTracker;
 use data_feed::market_state::MarketStateBuilder;
-use data_feed::notify::notify_critical;
+use data_feed::market_calendar::{self, CalendarDay, SessionDay};
+use data_feed::notify::{notify_blocking, notify_critical, notify_warning};
 use data_feed::replay_feed::{load_replay_bars, write_replay_trades};
-use data_feed::session_clock::{eastern_minutes, is_regular_hours, parse_hm};
+use data_feed::session_clock::{eastern_date, eastern_minutes, is_regular_hours, parse_hm, set_session_close_minutes};
 use data_feed::state_writer::delete_unhosted_engine_state;
 use data_feed::trade_writer::TradeWriter;
 use types::action::ExitReason;
@@ -300,6 +301,38 @@ async fn main() {
     // in demo every book writes source='demo' (synthetic prices are never shadow evidence)
     let shadow_source = if demo_mode { "demo" } else { "shadow" };
 
+    // 2b. exchange calendar (live only). a closed day ends the process here — no feed, no
+    //     false "feed stale" alerts; an early close clamps every book's session times below.
+    //     the answer goes to <LOG_DIR>/session_today.json for the no-LLM scripts.
+    let session_day: SessionDay = if mode == Mode::Live {
+        let today_et = eastern_date(Utc::now());
+        let (day, source) = market_calendar::resolve_day(&api_key, &api_secret, today_et).await;
+        if let Err(e) = market_calendar::write_session_file(&log_dir, today_et, day, source) {
+            warn!(error = %e, "could not write session_today.json");
+        }
+        match day {
+            CalendarDay::Closed => {
+                info!(date = %today_et, "exchange closed today — nothing to trade; exiting");
+                notify_blocking("info", format!("paper_trader: {today_et} is not an exchange session (calendar) — not trading today"));
+                std::process::exit(0);
+            }
+            CalendarDay::Session(s) => {
+                if s.is_early_close() {
+                    set_session_close_minutes(s.close_minutes);
+                    notify_warning(format!(
+                        "paper_trader: EARLY CLOSE today at {} ET — every book flat by {}, no new entries after {}",
+                        market_calendar::fmt_hm(s.close_minutes),
+                        market_calendar::fmt_hm(s.close_minutes - market_calendar::FLAT_BEFORE_CLOSE_MINUTES),
+                        market_calendar::fmt_hm(s.close_minutes - market_calendar::NO_ENTRIES_BEFORE_CLOSE_MINUTES)
+                    ));
+                }
+                s
+            }
+        }
+    } else {
+        SessionDay::normal()
+    };
+
     // 3. connect to postgres (replay reads books + configs only)
     // a short acquire timeout: a postgres stall must not hold the bar loop for sqlx's
     // 30 s default on every state upsert (32 rows per heartbeat)
@@ -355,7 +388,11 @@ async fn main() {
             Some(id) => load_config_by_id(&pool, id).await,
         };
         match resolved {
-            Ok((id, config)) => {
+            Ok((id, mut config)) => {
+                let clamped = market_calendar::clamp_to_close(&mut config, session_day.close_minutes);
+                if !clamped.is_empty() {
+                    warn!(book = %spec.name, changes = ?clamped, "early close: session times clamped");
+                }
                 info!(
                     book = %spec.name,
                     role = spec.role.as_str(),
@@ -970,7 +1007,11 @@ async fn main() {
             // ── config reload timer: books that follow promotions take the new row ──
             _ = config_reload_interval.tick(), if !replay_mode => {
                 match config_watcher.check_for_update().await {
-                    Ok(Some((version_id, new_config))) => {
+                    Ok(Some((version_id, mut new_config))) => {
+                        let clamped = market_calendar::clamp_to_close(&mut new_config, session_day.close_minutes);
+                        if !clamped.is_empty() {
+                            warn!(version_id, changes = ?clamped, "early close: new config's session times clamped");
+                        }
                         let mut any_dropped = false;
                         for book in rt.books.iter_mut().filter(|b| b.follows_promoted()) {
                             book.set_pending(version_id, new_config.clone()).await;

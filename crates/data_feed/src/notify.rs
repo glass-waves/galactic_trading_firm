@@ -62,6 +62,25 @@ pub fn notify(level: &'static str, message: String) {
     }
 }
 
+/// like `notify`, but waits for the script: for the start-up paths that end the process right
+/// after (a closed exchange day), where a detached thread would be killed before it ran.
+pub fn notify_blocking(level: &'static str, message: String) {
+    let Some(script) = notify_script_path() else {
+        warn!(level, message = %message, "notify.sh not found — notification only logged");
+        return;
+    };
+    if let Err(e) = Command::new(&script)
+        .arg(level)
+        .arg(&message)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+    {
+        error!(script = %script.display(), error = %e, "notify.sh failed to run");
+    }
+}
+
 /// WARNING to the human: something the trader handled itself but wants looked at.
 pub fn notify_warning(message: String) {
     warn!(severity = "WARNING", message = %message, "WARNING");
