@@ -3,7 +3,7 @@
 for an agent that keeps the research → backtest → shadow → promotion loop running. this is the
 "how it fits together and where it breaks" view; `CLAUDE.md` is the file map, `docs/pipeline.md` the
 pipeline operator guide, `research/lab/PLAN.md` the lab's statistical contract. **last updated
-2026-11-27** (promoted row 25). when any of the facts below change, change them here in the same
+2026-12-01** (promoted row 25; calendar, replay cap, config lint, backfill + sentinel landed). when any of the facts below change, change them here in the same
 commit — see §8.
 
 ---
@@ -29,6 +29,12 @@ check → a written promotion proposal → a human. every stage leaves a row in 
   `max_position_pct`, `warmup_days`) + `ticker_overrides`. it is stored as the JSONB `config_blob` of a
   `config_versions` row. **trades, hot-reload and books are keyed on the row id**, never on the blob's
   `config_id`.
+- knobs the engine never reads are linted, not silently accepted: `types::config::validate` (rule ids
+  `inert_max_capital_deployed_pct`, `inert_sizing_fraction_override`, `inert_entry_threshold_override`,
+  `inert_ticker_override`, `stacked_sizing`, `unreachable_session_close`, `unreachable_window_force_exit`)
+  logs at trader load / rebuild and prints `CONFIG_WARNING:` in the backtest; `pipeline.py propose`
+  refuses a patch that adds one (`materialize.validate_blob`, same ids) unless `--allow-inert`. row 25
+  trips only `inert_max_capital_deployed_pct` (0.95, dead since nothing sets `total_deployed_capital`).
 - indicators (`crates/indicators`) turn a `MarketState` (1m/5m/1h candle windows, VWAP, bid/ask, cross
   feed) into scores in [−1, 1]; actions (`crates/actions`) turn scores + position into entry / exit /
   monitor / sizing signals. the tick loop (`crates/engine/src/tick_loop.rs`) runs indicators under
@@ -74,7 +80,9 @@ uses, and fills at the **next bar's open** (anti-lookahead) with the house cost 
 $0.005 half spread; `--no-costs` is the explicit frictionless run). the trader and the simulated shadow
 broker fill at the signal bar's close ± 5 bps instead; the *decision* bar is the same, so "entry within
 one bar, same window, same exit reason" is the parity rule, and a one-minute price difference is not a
-fault.
+fault. since 2026-12-01 the replay runs all tickers in lockstep and enforces
+`session.max_concurrent_positions` like the live book (a flat ticker cannot enter at the cap;
+`--no-position-cap` is the old independent replay).
 
 five-year sweeps (`scripts/run_cached_sweep.sh`, the pipeline's `cand_<id>` / `live_<id>` tags) and the
 lab (`scripts/lab/lab.py`) are just many single-day runs in parallel (slot semaphore in `/tmp/lab_slots`,
@@ -100,7 +108,7 @@ lab (`scripts/lab/lab.py`) are just many single-day runs in parallel (slot semap
   `backtest --fetch-bars data/bars_iex --start A --end B --tickers … --feed iex` (+ `--adjustment raw`
   into `data/bars_iex_raw`). the gate refuses a ticker with < 240 sessions in a full year or < 95 % of
   SPY's coverage.
-- **leaks to watch:** the binary (`target/release/backtest`, built 2026-10-29) — rebuild changes the lab
+- **leaks to watch:** the binary (`target/release/backtest`, rebuilt 2026-12-01 for the position cap) — rebuild changes the lab
   fingerprint and invalidates the cache, which is correct but costs a night; a patch with the same path
   but new contents (fine, content-hashed); `--cross-lag` omitted (the export's `replay_trades.csv` runs
   lag 0 and shows phantom 09:31 trades — read `replay_primary.csv`, which runs lag 1, same as live);
@@ -199,13 +207,15 @@ rules of the road:
 |---|---|---|---|
 | 06:10 | `paper-trader.timer` → service | `active`, `NRestarts=0`, journal "warm-up … 8 days", `engine_state` rows for every (book, ticker) updating ≤ 30 s | `inactive`/`failed` → CRITICAL, start by hand after checking `/v2/positions`; "starting cold" / "fewer than 3 trading days" → hourly scores suspect (WARNING); "BROKER HOLDS A POSITION THE ENGINE DOES NOT KNOW ABOUT" → orphan, human closes |
 | 06:15 | `preopen-check` (claude -p, sonnet) | memo in `agent_memos`, `logs/checkins/preopen-check.jsonl` `is_error:false` | `is_error:true` + "Failed to authenticate: this login reached its time limit" → the claude.ai login expired (happened 2026-11-24 → 27); human runs `claude /login`, durable fix `claude setup-token` + `CLAUDE_CODE_OAUTH_TOKEN` in the unit. `permission_denials` in the json → the allow-list in `.claude/settings.json` rejected a command (it matches a single leading token; no `$(…)`, no `VAR=…;`) |
-| 06:25–13:15 /5 min | `scripts/watchdog.sh` (no LLM) | silent, or `[info]` abnormal-move lines in `logs/notifications.log` | `[critical] ALL tickers feed_stale` → feed down **or a market holiday / early close** (the stack has no holiday calendar: 2026-11-26 and the 13:00 ET close on 11-27 both fired this falsely); a single ticker `feed_stale` → IEX gap, usually self-heals; "position still open 5 min after force_exit_by" → CRITICAL, check the broker; "book NAME not hosted" → WARNING, normal on a shadow's first day |
-| 13:10 | `paper-trader-stop` | SIGTERM → flatten → `inactive`, `Result=success` | a position at the broker after stop → CRITICAL; on a **half-day** the flatten runs after the close and the order queues — a known gap, no calendar check yet |
+| 06:25–13:15 /5 min | `scripts/watchdog.sh` (no LLM) | silent, or `[info]` abnormal-move lines in `logs/notifications.log` | `[critical] ALL tickers feed_stale` → feed down (since 2026-12-01 the trader exits on a calendar holiday and the watchdog's window ends at the real close, so a holiday / early close no longer fires this; before that 11-26 and 11-27 did); a single ticker `feed_stale` → IEX gap, usually self-heals; "position still open 5 min after force_exit_by" → CRITICAL, check the broker; "book NAME not hosted" → WARNING, normal on a shadow's first day |
+| 13:10 | `paper-trader-stop` | SIGTERM → flatten → `inactive`, `Result=success` | a position at the broker after stop → CRITICAL; on an **early close** every book is clamped to flat by close − 5 min (`market_calendar::clamp_to_close`, `[warning] EARLY CLOSE today` ntfy at start), so the 13:10 stop finds the books flat |
 | 13:20 | `export-day` → `data/live/<date>/`, commit+push | 25 files incl. one `replay_<book>.csv` per enabled book; push ok | "could not read Username for github.com" → `gh auth git-credential` returned nothing in the service (gh login expired; human re-logs); "Could not resolve host" → no network; **a day with no export = a bar-cache hole** (§3.2) |
 | 13:30 | `eod-review` (claude -p, opus) | memo "plumbing: ok \| mismatch …; strategy …"; a `created_by='claude_eod'` promoted row would mean it used its tuning authority — check `parent_version_id` and the memo's validation numbers | same auth signature as pre-open; "plumbing: MISMATCH" two sessions running → the cache hole / warm-up gap, backfill before believing any replay |
 | 13:35 | cloud EOD routine | `docs/reports/<date>.md`, briefing, email | **silent since 2026-10-20** (cloud side; the desktop eod-review covers the plumbing verdict) |
 | 20:00 | `research-runner` | runs `status: approved` RQ entries; holds `logs/.research.lock` | lock held past 20:30 → the pipeline waits; a dead sweep leaves a candidate in `backtesting` (`advance` resumes it) |
 | 20:30 | `pipeline.timer` → `nightly.sh` | 197 unit tests green, `advance --max-backtests 2`, `report`, commit of `status.md` + `data/cand_*.args` | red tests → night skipped + ntfy; "refusing to gate: bar coverage" → fetch the gap; candidate stuck in `backtesting` → check `logs/sweeps/` |
+| 13:20 (inside export) | `scripts/backfill_bars.sh` | silent; or one `[info] bar cache backfilled: <dates>` | repeated infos = the machine is missing sessions (off at 13:20?); an `ERROR` chunk from `--fetch-bars` leaves a hole, rerun by hand; closes the §3.2 cache-hole failure on its own |
+| 21:15 (end of pretest) | `scripts/sentinel.sh` (no LLM) | silent | one `[warning] sentinel <date>: …` listing which of: export missing/uncommitted, no `eod_review` memo, no preopen run, `status.md` stale, check-in auth expired — each names the job to look at; once per day (`logs/sentinel/`); it cannot fire if the machine is off at 21:15 |
 | 21:15 | `pretest.timer` | `research/pretest/results/summary.md` regenerated, CHANGELOG line per changed verdict | a cell erroring is logged, not fatal |
 | Sun 18:00 | `ideate` | `docs/ideation/<date>.md`, ≤ 3 new cells appended to `research/pretest/cells.py` | auth failure as above; "no new cells" is a valid outcome |
 | 1st trading day of month | eod-review §7 mechanics audit → `docs/audits/<month>.md`; `scripts/repo_report.sh` | proposals only | — |
@@ -215,10 +225,7 @@ lever), the postgres container (`podman ps` healthy), `logs/trade_spool.jsonl` a
 trades the DB refused, a human inserts them), `git rev-list --count origin/mainline..HEAD` (unpushed
 commits mean the nightly push is failing).
 
-known gaps as of this revision: no holiday / early-close awareness anywhere in the start, stop,
-watchdog or `session_clock.rs` path (alpaca `/v2/calendar` or `/v2/clock` would do); the IEX cache hole
-2026-11-05 → 11-11; three stale v18-lineage promotion proposals (#6, #28, #44) in `status.md`; the cloud
-EOD routine.
+known gaps as of this revision: the calendar is fetched once at start (a calendar change during the day is not seen; the fetch failing assumes a normal day — the log says `assumed`); the check-in units skip holidays only once the owner installs the `ExecCondition` lines (`deploy/systemd/install.sh`); the cloud EOD routine no longer exists (task list empty since 2026-10-20; retire or recreate — `docs/plans/2026-12-01_reliability_and_autopromote.md` §5).
 
 ## 7. who decides what
 
@@ -269,6 +276,10 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-01 — exchange calendar (`data_feed::market_calendar`, `scripts/trading_day.sh`, `logs/session_today.json`): holidays end the trader, early closes clamp every book; §6 rows updated, the holiday gap left the known gaps. the seven stale v18 candidates were withdrawn 11-29 (§5 state).
+- 2026-12-01 — §2.1: inert-config lint (`types::config::validate` / `materialize.validate_blob`); `propose` refuses new inert knobs and unmatched `disable` ids.
+- 2026-12-01 — §3.1: the replay enforces `max_concurrent_positions` across tickers (`--no-position-cap` for the old replay); binary rebuilt, lab cache recomputes, `live_25` sweep tag needs one re-sweep.
+- 2026-12-01 — `backfill_bars.sh` (cache holes close themselves; 11-05 → 11-11 backfilled) and `sentinel.sh` added to §6; the cache-hole item left the known gaps.
 - 2026-11-27 (later) — fact-check of the visual map (`docs/engine-map-review.md`) surfaced that the
   eod-review check-in can insert a promoted row via `update_config.sh`; §1, §2.2, §6, §7 now say so.
 - 2026-11-27 — first version. row 25 promoted 11-11; round 2 (`research/lab/ROUND2.md`) found it at a
