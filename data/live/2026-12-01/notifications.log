@@ -1,0 +1,5 @@
+2026-12-01T06:10:04-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-01T07:15:04-08:00 [warning] NVDA -2.03% off its intraday high (156.735 vs 159.975) at 1015 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-01T08:45:04-08:00 [warning] MSFT -2.04% vs today's open (474.42 vs 484.275) at 1145 ET — primary: flat, daily P&L 4.10; shadows in a trade: none
+2026-12-01T08:45:05-08:00 [warning] MSFT -2.12% off its intraday high (474.42 vs 484.72) at 1145 ET — primary: flat, daily P&L 4.10; shadows in a trade: none
+2026-12-01T09:50:04-08:00 [info] AMZN +2.14% vs today's open (259.62 vs 254.19) at 1250 ET — primary: flat, daily P&L 4.10; shadows in a trade: none
