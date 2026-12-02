@@ -8,7 +8,7 @@
 # shadow_trades.json and replay_<book>.csv cover every enabled book (docs/pipeline.md).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-set -a; source .env; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 D="${1:-$(TZ=America/New_York date +%F)}"
 # holiday / weekend: nothing traded, nothing to export (scripts/trading_day.sh: 1 = closed, 2 = unknown → proceed)
 ./scripts/trading_day.sh "$D" >/dev/null 2>&1; TD_RC=$?

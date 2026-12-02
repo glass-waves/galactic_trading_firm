@@ -4,7 +4,7 @@
 # usage: ./scripts/psql.sh [psql args...]      e.g. ./scripts/psql.sh -tA -c "select 1"
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-set -a; [[ -f "$ROOT/.env" ]] && source "$ROOT/.env"; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 if command -v psql >/dev/null 2>&1 && [[ -n "${DATABASE_URL:-}" ]]; then
     exec psql "$DATABASE_URL" -v ON_ERROR_STOP=1 "$@"
 fi

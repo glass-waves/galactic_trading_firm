@@ -7,7 +7,7 @@
 # usage: scripts/backfill_bars.sh [DAYS]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-set -a; source .env; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 DAYS="${1:-30}"
 TODAY_ET="$(TZ=America/New_York date +%F)"
 START="$(TZ=America/New_York date -d "$DAYS days ago" +%F)"

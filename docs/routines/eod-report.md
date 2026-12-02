@@ -7,7 +7,7 @@ in one of two places; work out which from whether `./scripts/psql.sh -c "select 
   bar cache, the backtest binary, systemd and `scripts/notify.sh`. Prefer the database and a
   fresh same-day replay over the export when they disagree; you may run short replays
   (< 10 min) yourself, and hand anything longer to the research queue. Never start, stop or
-  restart `paper-trader.service`, never run migrations, never edit `.env`.
+  restart `paper-trader.service`, never run migrations, never edit the env file (`~/.config/galactic_trading_firm/env`).
 - **In the cloud on a git checkout**: no access to the machine. Everything you need is in
   `data/live/<YYYY-MM-DD>/` (committed by the desktop at 13:20 PT) and the rest of the repo.
   If today's export directory is missing, say so in one line, email nothing, and stop.

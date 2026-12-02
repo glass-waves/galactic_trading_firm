@@ -5,7 +5,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 CELL="$1"; PIPE="$2"; shift 2
-set -a; source "$ROOT/.env"; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 OUT="${OUT_DIR:-/tmp}"
 COMMON=(--lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv
         --bars-dir "$ROOT/data/bars_iex" --sizing-fraction 0.36 --max-position-pct 0.36 --cross-index SPY)

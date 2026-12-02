@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 cd /home/dylmet/Projects/galactic_trading_firm
-set -a; source .env; set +a
+source "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 LOG=logs/universe_direct.log
 : > "$LOG"
 BIN=target/release/backtest

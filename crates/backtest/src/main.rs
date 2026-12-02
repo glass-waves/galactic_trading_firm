@@ -1153,7 +1153,7 @@ async fn main() {
 
 #[allow(clippy::too_many_arguments)]
 async fn run_date_mode(date_str: &str, lookback_days_flag: Option<i64>, write_db: bool, capital: f64, cost_config: &Option<BacktestCostConfig>, verbose: bool, output_equity: bool, output_trades_csv: bool, overrides: &ConfigOverrides, bars_dir: Option<&str>, dump_ticks: Option<&str>, cross_index: Option<&str>, config_id: Option<i64>, splits: &[SplitRecord], raw_bars_dir: Option<&str>, position_cap: bool) {
-    dotenvy::dotenv().ok();
+    types::env_file::load_env_file();
 
     // file + console layered logging
     let log_dir = std::env::var("LOG_DIR").unwrap_or_else(|_| "logs".to_string());
@@ -1889,7 +1889,7 @@ async fn run_fetch_bars(
     adjustment: apca::data::v2::bars::Adjustment,
 ) {
     let mut fetch_failed = false;
-    dotenvy::dotenv().ok();
+    types::env_file::load_env_file();
     let api_key = std::env::var("APCA_API_KEY_ID").expect("APCA_API_KEY_ID not set");
     let api_secret = std::env::var("APCA_API_SECRET_KEY").expect("APCA_API_SECRET_KEY not set");
     let start = NaiveDate::parse_from_str(start, "%Y-%m-%d").expect("bad --start");

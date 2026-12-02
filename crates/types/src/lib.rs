@@ -3,6 +3,7 @@ pub mod indicator;
 pub mod action;
 pub mod scoring;
 pub mod config;
+pub mod env_file;
 pub mod registry;
 pub mod proposal;
 pub mod adapter;

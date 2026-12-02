@@ -27,7 +27,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-set -a; [[ -f .env ]] && source .env; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 CAPITAL="${INITIAL_CAPITAL:-10000}"
 DRY_RUN="${DRY_RUN:-0}"
 STATE_DIR="$ROOT/logs/watchdog"; mkdir -p "$STATE_DIR"
@@ -142,7 +142,7 @@ for job in preopen-check eod-review intraday-review; do
     fi
 done
 
-# 5. abnormal move: one snapshot request for the primary's tickers + SPY, keys from .env
+# 5. abnormal move: one snapshot request for the primary's tickers + SPY, keys from the env file
 book_context() {  # <sym> -> what the primary is doing on it and whether any shadow is in a trade there
     local sym="$1"
     if [[ "$sym" == "SPY" ]]; then

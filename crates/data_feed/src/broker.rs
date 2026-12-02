@@ -1600,7 +1600,7 @@ mod tests {
     #[ignore]
     async fn live_order_roundtrip() {
         use apca::api::v2::order;
-        let _ = dotenvy::dotenv();
+        let _ = types::env_file::load_env_file();
         let broker = AlpacaBroker::new(
             std::env::var("APCA_API_KEY_ID").unwrap(),
             std::env::var("APCA_API_SECRET_KEY").unwrap(),
@@ -1670,7 +1670,7 @@ mod tests {
     #[ignore]
     async fn live_close_path_roundtrip() {
         use apca::api::v2::order;
-        let _ = dotenvy::dotenv();
+        let _ = types::env_file::load_env_file();
         let broker = AlpacaBroker::new(
             std::env::var("APCA_API_KEY_ID").unwrap(),
             std::env::var("APCA_API_SECRET_KEY").unwrap(),

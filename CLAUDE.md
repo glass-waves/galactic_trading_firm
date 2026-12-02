@@ -341,6 +341,8 @@ managed via sqlx migrations in `migrations/`. reference schema in `docs/data_mod
 
 ### environment variables
 
+secrets live **outside the repo** in `~/.config/galactic_trading_firm/env` (dir 700, file 600; since 2026-12-01). `GTF_ENV_FILE` overrides the path; an un-migrated clone falls back to the repo-root `.env`. loaded by the systemd units (`EnvironmentFile=`), the rust binaries (`types::env_file::load_env_file`), the shell scripts (`source scripts/lib/env.sh`) and the python tools (`db.read_env`, `lab.env`). never print a value; `claude setup-token`'s `CLAUDE_CODE_OAUTH_TOKEN` goes in this file too.
+
 | variable | used by | purpose |
 |----------|---------|---------|
 | `DATABASE_URL` | all services | postgres connection string |

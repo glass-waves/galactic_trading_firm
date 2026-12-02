@@ -9,7 +9,7 @@ StartLimitBurst=3
 [Service]
 Type=simple
 WorkingDirectory=/home/dylmet/Projects/galactic_trading_firm
-EnvironmentFile=/home/dylmet/Projects/galactic_trading_firm/.env
+EnvironmentFile=/home/dylmet/.config/galactic_trading_firm/env
 Environment=LOG_DIR=/home/dylmet/Projects/galactic_trading_firm/logs
 Environment=RUST_LOG=info
 # books the trader hosts (primary + shadows); crates/data_feed/src/book.rs defaults to 8. keep pipeline.service in step.

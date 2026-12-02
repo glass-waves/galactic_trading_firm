@@ -14,7 +14,7 @@ mkdir -p "$ROOT/logs"; exec 9>"$ROOT/logs/.research.lock"; flock -w 14400 9 || {
 Q="docs/research_queue.md"
 [[ -f "$Q" ]] || exit 0
 git pull -q --ff-only 2>/dev/null || true
-set -a; source .env; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 
 python3 - "$Q" <<'EOF'
 import re, subprocess, sys, datetime, shlex

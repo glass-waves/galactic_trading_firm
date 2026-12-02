@@ -35,7 +35,7 @@ SELECT ticker, now() - updated_at AS heartbeat_age, config_version_id, broker_mo
 FROM engine_state WHERE book='primary' ORDER BY ticker;
 SELECT id, promoted_at, created_by, left(mutation_reason, 80) FROM config_versions WHERE status = 'promoted';
 -- orphan check (since 2026-10-15; docs/dev/books_trader_notes.md): compare against
--- `./scripts/alpaca_api.sh /v2/positions` (read-only GET, keys from .env; never inline
+-- `./scripts/alpaca_api.sh /v2/positions` (read-only GET, keys from the env file; never inline
 --  `source .env && curl`, that compound line is denied) — any symbol there should match a primary
 -- position below (same side); the binary adopts orphans at startup under ORPHAN_POLICY=adopt
 -- and notifies, so this just confirms it happened (CRITICAL if a broker position still has no
@@ -56,7 +56,7 @@ FROM agent_memos WHERE created_at > now() - interval '20 hours' ORDER BY created
 | journal shows `starting cold`, `fewer than 3 trading days`, or `FEED STALE` | WARNING (day's hourly scores suspect) |
 | journal shows `BROKER HOLDS A POSITION THE ENGINE DOES NOT KNOW ABOUT` | CRITICAL (orphan from a previous day — human must close it) |
 | `/v2/positions` holds a symbol with no matching primary `position_direction`/side below | CRITICAL (should have been adopted at startup under `ORPHAN_POLICY=adopt` — confirm it wasn't, say so in the verdict line) |
-| `broker_mode` ≠ what `.env` says, or `config_version_id` ≠ the promoted row | WARNING |
+| `broker_mode` ≠ what the env file (`~/.config/galactic_trading_firm/env`) says, or `config_version_id` ≠ the promoted row | WARNING |
 | journal shows `config blob's config_id differs` only | ignore (expected) |
 | any `position_direction` non-null this early | CRITICAL (nothing should be open before 09:30 ET) |
 | yesterday's EOD memo proposed a config for today but the promoted row didn't change | WARNING (mention it; do not apply it yourself) |

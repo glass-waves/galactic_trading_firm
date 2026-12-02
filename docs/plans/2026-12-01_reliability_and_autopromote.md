@@ -80,7 +80,7 @@ updates `docs/agent-breakdown.md` in the same commit where it changes a timer, a
   memo and the one-parameter tuning path. proposal: retire `docs/routines/eod-report.md` → move its still-useful parts (report format)
   into the eod-review skill or delete, and drop the 13:35 line from CLAUDE.md "the wheel". the owner may instead recreate it with
   `/schedule`; nothing here depends on it.
-- long-lived check-in login: **owner runs `claude setup-token`** and puts `CLAUDE_CODE_OAUTH_TOKEN=<token>` in `.env` (loaded by every
+- long-lived check-in login: **owner runs `claude setup-token`** and puts `CLAUDE_CODE_OAUTH_TOKEN=<token>` in `~/.config/galactic_trading_firm/env` (loaded by every
   check-in unit). no unit change needed. the sentinel (item 4) alerts on the expiry signature from then on.
 
 ## 6. agent-driven promotion — DESIGN, awaiting the owner's yes
@@ -115,7 +115,7 @@ authority at the same time (recommended)? the design is implemented on "yes" (wi
 human", `docs/pipeline.md` §6/§9.6 and `docs/agent-breakdown.md` change in that commit.
 
 ## owner's steps collected here
-- `claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN=…` in `.env`.
+- `claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN=…` in `~/.config/galactic_trading_firm/env` (the units read that file since the 2026-12-01 move).
 - after item 1 lands and is built: `deploy/systemd/install.sh` for the `ExecCondition` lines (and later `PIPELINE_AUTO_PROMOTE=1`).
 - `cargo build --release` + restart `paper-trader.service` outside market hours (the engine session may not restart the live service).
 - item 6: yes/no and the four numbers.

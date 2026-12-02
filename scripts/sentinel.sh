@@ -10,7 +10,7 @@
 # sending, writes no state file. exit 0 always.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-set -a; [[ -f .env ]] && source .env; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 DRY_RUN="${DRY_RUN:-0}"
 TODAY="$(TZ=America/Los_Angeles date +%F)"
 STATE_DIR="$ROOT/logs/sentinel"; mkdir -p "$STATE_DIR"

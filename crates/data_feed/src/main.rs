@@ -197,8 +197,8 @@ fn arg_value(args: &[String], flag: &str) -> Option<String> {
 
 #[tokio::main]
 async fn main() {
-    // 0. load .env file (ok if missing)
-    let _ = dotenvy::dotenv();
+    // 0. secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env — ok if missing
+    let _ = types::env_file::load_env_file();
 
     let args: Vec<String> = std::env::args().collect();
     let demo_flag = args.iter().any(|a| a == "--demo");

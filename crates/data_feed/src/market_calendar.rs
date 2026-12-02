@@ -337,7 +337,7 @@ mod tests {
         assert!(parse_calendar(b"not json", d).is_err());
     }
 
-    /// needs real keys: `set -a; source .env; set +a; cargo test -p data_feed live_calendar -- --ignored`
+    /// needs real keys: `source scripts/lib/env.sh; cargo test -p data_feed live_calendar -- --ignored`
     #[tokio::test]
     #[ignore]
     async fn live_calendar() {

@@ -5,7 +5,7 @@ rate limit: <=50 symbols per request, 0.5 s sleep between requests."""
 import os, csv, time, sys, requests
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "daily")
-ENV = os.path.join(ROOT, "..", "..", ".env")
+ENV = next((c for c in [os.environ.get("GTF_ENV_FILE"), os.path.expanduser("~/.config/galactic_trading_firm/env"), os.path.join(ROOT, "..", "..", ".env")] if c and os.path.isfile(c)), os.path.join(ROOT, "..", "..", ".env"))
 UNIVERSE = ("AAPL MSFT AMZN NVDA GOOGL META TSLA AVGO LLY JPM V MA UNH COST HD PG KO PEP XOM CVX MRK ABBV "
             "ADBE CRM NFLX AMD ORCL QCOM TXN INTC CSCO AMAT MU BAC WFC GS MS CAT DE BA GE HON UNP UPS LOW "
             "NKE SBUX MCD DIS CMCSA T VZ PFE TMO ABT DHR LIN NEE PLD SPY").split()

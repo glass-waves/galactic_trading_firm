@@ -10,7 +10,7 @@
 # exit: 0 ok · 2 usage / unknown book · 3 book disabled (REPLAY_BOOK_FORCE=1 overrides) · 4 backtest failed
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-set -a; [[ -f .env ]] && source .env; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 BOOK="${1:-}"; D="${2:-}"
 if [[ -z "$BOOK" || ! "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     echo "usage: scripts/replay_book.sh <book> <YYYY-MM-DD>" >&2; exit 2

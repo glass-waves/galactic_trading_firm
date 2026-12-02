@@ -28,8 +28,8 @@ the engine runs a configurable set of indicators and actions loaded from a strat
 
 ```bash
 # 1. clone and configure
-cp .env.example .env
-# edit .env with your API keys
+mkdir -p -m 700 ~/.config/galactic_trading_firm && cp .env.example ~/.config/galactic_trading_firm/env && chmod 600 ~/.config/galactic_trading_firm/env
+# edit that file with your API keys (GTF_ENV_FILE overrides the path)
 
 # 2. start postgres and run migrations
 docker compose up -d postgres

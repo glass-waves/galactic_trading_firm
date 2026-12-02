@@ -15,8 +15,8 @@
 git clone <your-repo-url> ~/galactic_trading_firm
 cd ~/galactic_trading_firm
 
-# 2. create .env file
-cat > .env << 'EOF'
+# 2. create the env file (outside the repo; GTF_ENV_FILE overrides the path)
+mkdir -p -m 700 ~/.config/galactic_trading_firm && umask 077 && cat > ~/.config/galactic_trading_firm/env << 'EOF'
 APCA_API_KEY_ID=your-alpaca-key
 APCA_API_SECRET_KEY=your-alpaca-secret
 BROKER_MODE=simulated

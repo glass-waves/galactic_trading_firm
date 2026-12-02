@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # notify a human. usage: ./scripts/notify.sh <level: info|warning|critical> "<message>"
-# sends to ntfy.sh if NOTIFY_TOPIC is set in .env (install the ntfy app and subscribe to
+# sends to ntfy.sh if NOTIFY_TOPIC is set in the env file (install the ntfy app and subscribe to
 # that topic), always appends to logs/notifications.log, and always prints.
 set -uo pipefail
 LEVEL="${1:-info}"; shift || true
 MSG="${*:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-set -a; [[ -f "$ROOT/.env" ]] && source "$ROOT/.env"; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 mkdir -p "$ROOT/logs"
 STAMP="$(date -Is)"
 echo "$STAMP [$LEVEL] $MSG" | tee -a "$ROOT/logs/notifications.log"

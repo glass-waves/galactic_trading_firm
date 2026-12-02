@@ -238,7 +238,7 @@ known gaps as of this revision: the calendar is fetched once at start (a calenda
 - reveal the holdout (`LAB_REVEAL=1`), or run any window after 2026-10-30 — allowed when pre-declared and
   written down (one cell, no selection), still the human's protocol to loosen.
 - `git push`, `git clean`, edits to `.claude/settings.json`, systemd unit changes, credentials
-  (`gh auth`, `claude /login`, `.env`). ntfy and `NOTIFY_TOPIC` are the exception: free to change.
+  (`gh auth`, `claude /login`, the env file `~/.config/galactic_trading_firm/env`). ntfy and `NOTIFY_TOPIC` are the exception: free to change.
 - anything that submits, cancels or flattens at the broker by hand.
 - bulk regate of shadows; raising `MAX_BOOKS`.
 - choosing a new instrument class or a different strategy family (a research *programme*, not a cell).
@@ -276,6 +276,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-01 (later) — secrets moved out of the repo to `~/.config/galactic_trading_firm/env` (`GTF_ENV_FILE`; `.env` fallback for un-migrated clones); units, scripts, rust and python all resolve it the same way.
 - 2026-12-01 — exchange calendar (`data_feed::market_calendar`, `scripts/trading_day.sh`, `logs/session_today.json`): holidays end the trader, early closes clamp every book; §6 rows updated, the holiday gap left the known gaps. the seven stale v18 candidates were withdrawn 11-29 (§5 state).
 - 2026-12-01 — §2.1: inert-config lint (`types::config::validate` / `materialize.validate_blob`); `propose` refuses new inert knobs and unmatched `disable` ids.
 - 2026-12-01 — §3.1: the replay enforces `max_concurrent_positions` across tickers (`--no-position-cap` for the old replay); binary rebuilt, lab cache recomputes, `live_25` sweep tag needs one re-sweep.

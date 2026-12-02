@@ -17,7 +17,7 @@ COST_ARGS="${COST_ARGS:---slippage-bps 3.0 --half-spread 0.005}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BARS_DIR="${BARS_DIR:-$ROOT/data/bars}"
 BIN="${BIN:-$ROOT/target/release/backtest}"
-set -a; source "$ROOT/.env"; set +a
+source "$ROOT/scripts/lib/env.sh"   # secrets: ~/.config/galactic_trading_firm/env (GTF_ENV_FILE), else .env
 mkdir -p "$ROOT/data"
 DATES=$(python3 -c "
 import datetime

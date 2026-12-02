@@ -4,7 +4,7 @@
   parsing is needed (values may contain '|' or newlines).
 - writes are fed on stdin (one transaction per call when the caller wraps BEGIN/COMMIT);
   values are rendered with `lit()` (single quotes doubled), never interpolated raw.
-- `.env` is parsed here for the API-key environment of subprocesses; nothing is printed.
+- the env file (`env_file()`: ~/.config/galactic_trading_firm/env, else .env) is parsed here for the API-key environment of subprocesses; nothing is printed.
 """
 from __future__ import annotations
 
@@ -26,10 +26,20 @@ class Raw(str):
     """a SQL expression that lit() inserts verbatim (e.g. Raw("now()"))."""
 
 
+def env_file() -> Path:
+    """the secrets file: $GTF_ENV_FILE, else ~/.config/galactic_trading_firm/env (canonical since
+    2026-12-01), else the repo-root .env of an un-migrated clone. same rule as scripts/lib/env.sh."""
+    cands = [os.environ.get("GTF_ENV_FILE"), os.path.join(os.path.expanduser("~"), ".config/galactic_trading_firm/env"), str(ROOT / ".env")]
+    for c in cands:
+        if c and Path(c).is_file():
+            return Path(c)
+    return Path(cands[1])
+
+
 def read_env() -> dict:
-    """KEY=VALUE pairs from .env (quotes stripped). never log the result."""
+    """KEY=VALUE pairs from the env file (quotes stripped). never log the result."""
     env = {}
-    p = ROOT / ".env"
+    p = env_file()
     if not p.exists():
         return env
     for line in p.read_text().splitlines():

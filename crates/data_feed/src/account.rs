@@ -160,7 +160,7 @@ mod tests {
     #[tokio::test]
     #[ignore] // requires live alpaca credentials: cargo test -p data_feed -- --ignored live_equity --nocapture
     async fn live_equity() {
-        let _ = dotenvy::dotenv();
+        let _ = types::env_file::load_env_file();
         let r = fetch_alpaca_equity(
             &std::env::var("APCA_API_KEY_ID").unwrap(),
             &std::env::var("APCA_API_SECRET_KEY").unwrap(),

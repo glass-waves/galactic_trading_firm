@@ -4,7 +4,7 @@ quick reference for every command-line entry point in the project.
 
 ## prerequisites
 
-all commands expect a `.env` file at the project root (or equivalent environment variables):
+all commands expect the env file `~/.config/galactic_trading_firm/env` (`GTF_ENV_FILE` overrides; a repo-root `.env` still works as a fallback) or equivalent environment variables:
 
 ```bash
 DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/adaptive_trading

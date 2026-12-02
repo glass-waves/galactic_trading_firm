@@ -189,7 +189,8 @@ def env() -> dict:
     with _env_lock:
         if _env is None:
             e = dict(os.environ)
-            envf = ROOT / ".env"
+            # secrets: $GTF_ENV_FILE, else ~/.config/galactic_trading_firm/env, else the repo-root .env
+            envf = next((Path(c) for c in [os.environ.get("GTF_ENV_FILE"), os.path.expanduser("~/.config/galactic_trading_firm/env"), str(ROOT / ".env")] if c and Path(c).is_file()), ROOT / ".env")
             if envf.exists():
                 for line in envf.read_text().splitlines():
                     line = line.strip()
