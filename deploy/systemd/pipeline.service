@@ -11,5 +11,7 @@ Environment=PATH=/home/dylmet/.local/bin:/home/dylmet/.cargo/bin:/usr/local/bin:
 Environment=TZ=America/Los_Angeles
 # the owner's switch: 1 lets `advance` insert shadow `books` rows for backtest_passed candidates (they start at the next trader start)
 Environment=PIPELINE_SHADOW_BOOKS=1
+# the owner's switch (2026-12-01): 1 lets `advance` promote a promotion_proposed candidate under scripts/pipeline/autopromote.py's guardrails and run the rollback watch
+Environment=PIPELINE_AUTO_PROMOTE=1
 ExecStart=/home/dylmet/Projects/galactic_trading_firm/scripts/pipeline/nightly.sh
 TimeoutStartSec=21600

@@ -240,7 +240,25 @@ SQL. sizing note printed in the header: gate sweeps are at 36 % sizing; live, sh
 replays at the blob's fraction (0.30 today), so dollar figures are not comparable across the two
 without scaling — per-trade bps and PF are.
 
-## 6. promoting (human only)
+## 6. promoting (the pipeline, under guardrails — or a human)
+
+since 2026-12-01 (owner's decision) `advance` promotes a `promotion_proposed` candidate itself when every guardrail in
+`scripts/pipeline/autopromote.py` holds, and `PIPELINE_AUTO_PROMOTE=1` is set in `pipeline.service`:
+lineage (built on the row promoted now; a candidate built on an older row stays a human decision), currency (its
+backtest baseline is `live_<promoted row>`, else it is re-gated first, no new sweep; a fail ends it like a shadow fail),
+veto window (≥ 2 hosted primary sessions since the proposal — `pipeline.py withdraw NAME` is the veto), rate limit
+(≥ 10 hosted sessions since the last promotion by anyone), rollback lockout (≥ 20 since the last rollback). the
+promotion is one transaction (supersede, promote, candidate `promoted`, shadow book retired, `pipeline_events`
+`auto_promoted`), ntfy **critical**, and the block in `status.md` becomes a promotion record. the trader loads the row at
+its next start (or per ticker when flat). **rollback watch:** for the first 10 hosted sessions the primary's realised
+P&L since the promotion below −3 % of capital, or from 5 sessions a live-vs-replay trade-count parity failure, runs
+`rollback` automatically (candidate → `rolled_back`, 90 d cooldown). by hand, any time:
+
+```
+python3 scripts/pipeline/pipeline.py rollback --reason "..." [--to ROW]   # new promoted row = copy of ROW (default: the row the current one superseded)
+```
+
+a human may still promote by hand with the two statements below; the rate limit counts that promotion too.
 
 ```sql
 -- the row named in the proposal block; it is 'validated' and has parent_version_id set
@@ -296,8 +314,8 @@ not see it.
    row is written, the watchdog says so.
 5. books changes (new, retired) never apply mid-session; they take effect at the next start.
    config promotions hot-reload per ticker when flat, as always.
-6. promotion is human. the runner inserts `backtesting`/`validated`/`rejected` rows and proposes;
-   the EOD routine proposes; only the `UPDATE … status='promoted'` above promotes.
+6. promotion is by the pipeline under the §6 guardrails (switch `PIPELINE_AUTO_PROMOTE`) or by a human; never by a
+   session, a check-in or ad hoc. the eod-review check-in's `update_config.sh` path was retired 2026-12-01.
 7. gates are pre-registered and named; the json of every check is stored with the candidate.
 8. the research lock (`logs/.research.lock`) serializes sweeps: research runner and pipeline never overlap.
 

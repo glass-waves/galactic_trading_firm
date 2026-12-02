@@ -83,7 +83,9 @@ updates `docs/agent-breakdown.md` in the same commit where it changes a timer, a
 - long-lived check-in login: **owner runs `claude setup-token`** and puts `CLAUDE_CODE_OAUTH_TOKEN=<token>` in `~/.config/galactic_trading_firm/env` (loaded by every
   check-in unit). no unit change needed. the sentinel (item 4) alerts on the expiry signature from then on.
 
-## 6. agent-driven promotion — DESIGN, awaiting the owner's yes
+## 6. agent-driven promotion — APPROVED 2026-12-01 ("yes to autopromote"; numbers: fast enough for more than one change a month, slow enough to evaluate) — implemented in `scripts/pipeline/autopromote.py`
+
+final numbers: veto 2 hosted sessions; rate limit **10** sessions (= the rollback watch window, so a promotion never lands while the last one is still watched — about two a month at most); rollback lockout 20 sessions; rollback below −3 % of capital within 10 sessions or on a trade-count parity failure from 5 sessions; rolled-back candidates get a 90 d cooldown (not 180: a noise rollback must not bury a good change for half a year). the eod-review `update_config.sh` path is retired (skill §4 now proposes through the lane). the design as proposed:
 
 today: the lane ends at `promotion_proposed`; a human runs two UPDATEs. one other path exists: the eod-review check-in may run
 `scripts/update_config.sh` under its §4 guardrails (never used). the proposal is to let the **pipeline** promote, remove the eod-review

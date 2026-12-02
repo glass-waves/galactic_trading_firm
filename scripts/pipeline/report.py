@@ -114,8 +114,9 @@ def render(cands: list[dict], events: list[dict], baseline: dict | None, meta: d
     out.append("")
     out.append(f"generated {now.strftime('%Y-%m-%d %H:%M UTC')} by `scripts/pipeline/pipeline.py report`. "
                "do not edit: regenerated nightly. lane: proposed → backtesting → backtest_passed → shadow → "
-               "shadow_passed → promotion_proposed → promoted (human). failures: backtest_failed / shadow_failed "
-               "(180 d cooldown), withdrawn (human).")
+               "shadow_passed → promotion_proposed → promoted (the pipeline itself when PIPELINE_AUTO_PROMOTE=1 and the "
+               "guardrails in scripts/pipeline/autopromote.py hold, else a human). failures: backtest_failed / shadow_failed "
+               "(180 d cooldown), withdrawn (human), rolled_back (90 d cooldown).")
     out.append("")
     out.append("- gate sweeps run at the research sizing (`--sizing-fraction 0.36 --max-position-pct 0.36 --cross-index SPY`, "
                "IEX cache, 3 bps + $0.005); the per-year floor (no year < −300) is stated at 36 %. live and shadow books size at the blob's fraction; parity replays use no sizing override.")
@@ -127,6 +128,22 @@ def render(cands: list[dict], events: list[dict], baseline: dict | None, meta: d
         out.append(f"- baseline `{baseline['tag']}` (promoted row on its own tickers): {baseline['pnl']:+.0f} / {baseline['n']} trades / PF {baseline['pf']:.2f} · {yrs}")
     out.append("")
 
+    ap = meta.get("auto_promote_enabled")
+    out.append(f"- agent-driven promotion: **{'enabled' if ap else 'disabled'}** (`PIPELINE_AUTO_PROMOTE={'1' if ap else '0'}`): a proposal "
+               "promotes itself after 2 hosted sessions (veto: `pipeline.py withdraw NAME`), at most one promotion per 10 sessions, none within 20 of a "
+               "rollback; the first 10 sessions after it are watched (rollback below −3 % of capital or on a parity failure).")
+    auto = meta.get("auto_events") or []
+    if auto:
+        out.append("")
+        out.append("## promotions and rollbacks by the pipeline (last 10)")
+        out.append("")
+        for e in auto:
+            d = e.get("detail") or {}
+            if d.get("event") == "auto_promoted":
+                out.append(f"- {str(e['ts'])[:16]} promoted `{e['name']}` → row {d.get('config_version_id')} (was {d.get('from_row')})")
+            else:
+                out.append(f"- {str(e['ts'])[:16]} ROLLBACK `{e['name']}`: row {d.get('from_row')} → row {d.get('new_row')} (copy of {d.get('to_row')}): {d.get('reason', '')}")
+    out.append("")
     proposals = [c for c in cands if c["stage"] == "promotion_proposed"]
     out.append("## promotion proposals (open)")
     out.append("")

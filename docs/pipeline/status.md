@@ -1,9 +1,11 @@
 # research pipeline — status
 
-generated 2026-12-02 04:30 UTC by `scripts/pipeline/pipeline.py report`. do not edit: regenerated nightly. lane: proposed → backtesting → backtest_passed → shadow → shadow_passed → promotion_proposed → promoted (human). failures: backtest_failed / shadow_failed (180 d cooldown), withdrawn (human).
+generated 2026-12-02 06:40 UTC by `scripts/pipeline/pipeline.py report`. do not edit: regenerated nightly. lane: proposed → backtesting → backtest_passed → shadow → shadow_passed → promotion_proposed → promoted (the pipeline itself when PIPELINE_AUTO_PROMOTE=1 and the guardrails in scripts/pipeline/autopromote.py hold, else a human). failures: backtest_failed / shadow_failed (180 d cooldown), withdrawn (human), rolled_back (90 d cooldown).
 
 - gate sweeps run at the research sizing (`--sizing-fraction 0.36 --max-position-pct 0.36 --cross-index SPY`, IEX cache, 3 bps + $0.005); the per-year floor (no year < −300) is stated at 36 %. live and shadow books size at the blob's fraction; parity replays use no sizing override.
 - shadow-book creation: **enabled** (`PIPELINE_SHADOW_BOOKS=1`; while disabled `advance` only prints the books it would create).
+
+- agent-driven promotion: **disabled** (`PIPELINE_AUTO_PROMOTE=0`): a proposal promotes itself after 2 hosted sessions (veto: `pipeline.py withdraw NAME`), at most one promotion per 10 sessions, none within 20 of a rollback; the first 10 sessions after it are watched (rollback below −3 % of capital or on a parity failure).
 
 ## promotion proposals (open)
 
@@ -32,7 +34,7 @@ none.
 | id | name | kind | gate | book | since | trial | backtest |
 |---:|---|---|---|---|---|---|---|
 | 48 | `qqq-noise-pm-vol` | config | standalone-strategy | shadow:qqq-noise-pm-vol | 53 d | 31 sessions / 11 trades / +36 · needs 4 more trades (or 29 sessions to the time limit) | +1095 / 275 / PF 1.50 [1.08-2.11] · sign-flip p 0.02 · ex-22 PF 1.42 · best of 1152 cells · 22:+600 23:+168 24:-22 25:+227 26:+122 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 · corr -0.03 vs iex_v18 · combined PF 1.41 / dd -390 · active days 524 (base 325) · ex-best-yr PF 1.42 (excl 2022) |
-| 52 | `lab-tier-x150` | config | sizing-config | shadow:lab-tier-x150 | 17 d | 11 sessions / 9 trades / +204 · needs 9 more sessions and 6 more trades (or 49 sessions to the time limit) | +4126 / 418 / PF 1.89 [1.48-2.36] · sign-flip p 0.00 · ex-22 PF 1.70 · best of 15 cells · 22:+1632 23:+194 24:+708 25:+683 26:+910 · **pass** · base live_25: +3591 / 418 / PF 1.85 · added +0 / 0 / PF 0.00 (worst yr +0, worst day +0) |
+| 52 | `lab-tier-x150` | config | sizing-config | shadow:lab-tier-x150 | 18 d | 11 sessions / 9 trades / +204 · needs 9 more sessions and 6 more trades (or 49 sessions to the time limit) | +4126 / 418 / PF 1.89 [1.48-2.36] · sign-flip p 0.00 · ex-22 PF 1.70 · best of 15 cells · 22:+1632 23:+194 24:+708 25:+683 26:+910 · **pass** · base live_25: +3591 / 418 / PF 1.85 · added +0 / 0 / PF 0.00 (worst yr +0, worst day +0) |
 
 ### shadow_passed (0)
 
@@ -56,7 +58,7 @@ none.
 | 2 | `ticker:AMD` | ticker | additive-ticker | AMD | 55 d | -18 / 158 / PF 0.99 · 22:+476 23:+132 24:-335 25:+171 26:-463 · fail: added_pnl, added_pf, combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added -18 / 158 / PF 0.99 (worst yr -463, worst day -99) · cooldown to 2027-03-26 |
 | 3 | `ticker:META` | ticker | additive-ticker | META | 55 d | -19 / 160 / PF 0.99 · 22:+132 23:-223 24:-76 25:+73 26:+76 · fail: added_pnl, added_pf, combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added -19 / 160 / PF 0.99 (worst yr -223, worst day -102) · cooldown to 2027-03-26 |
 | 5 | `rs-long-x0.3` | config | volume-config | base | 64 d | +1997 / 1586 / PF 1.11 · 22:+1490 23:+238 24:-197 25:-213 26:+679 · fail: pf_5y, years_positive · base iex_v18: +1728 / 436 / PF 1.37 · cooldown to 2027-03-28 |
-| 7 | `trend-day-ride` | config | additive-config | base | 62 d | +2142 / 803 / PF 1.23 · 22:+2003 23:-260 24:-307 25:+461 26:+246 · fail: added_pf, added_worst_year, combined_years_not_worse · base iex_v18: +1728 / 436 / PF 1.37 · added +395 / 367 / PF 1.08 (worst yr -287, worst day -273) · cooldown to 2027-03-29 |
+| 7 | `trend-day-ride` | config | additive-config | base | 63 d | +2142 / 803 / PF 1.23 · 22:+2003 23:-260 24:-307 25:+461 26:+246 · fail: added_pf, added_worst_year, combined_years_not_worse · base iex_v18: +1728 / 436 / PF 1.37 · added +395 / 367 / PF 1.08 (worst yr -287, worst day -273) · cooldown to 2027-03-29 |
 | 8 | `ticker:JPM` | ticker | additive-ticker | JPM | 55 d | +23 / 51 / PF 1.03 · 22:-100 23:+4 24:+45 25:+292 26:-217 · fail: added_pf, combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added +23 / 51 / PF 1.03 (worst yr -217, worst day -75) · cooldown to 2027-04-04 |
 | 9 | `ticker:V` | ticker | additive-ticker | V | 55 d | -245 / 67 / PF 0.64 · 22:-107 23:+6 24:-62 25:+44 26:-128 · fail: added_pnl, added_pf, combined_pf, combined_years_not_worse · base iex_v18: +1728 / 436 / PF 1.37 · added -245 / 67 / PF 0.64 (worst yr -128, worst day -69) · cooldown to 2027-04-04 |
 | 10 | `ticker:MA` | ticker | additive-ticker | MA | 55 d | -234 / 85 / PF 0.80 · 22:-203 23:+1 24:+8 25:+14 26:-53 · fail: added_pnl, added_pf, combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added -234 / 85 / PF 0.80 (worst yr -203, worst day -79) · cooldown to 2027-04-05 |
@@ -91,21 +93,21 @@ none.
 | 41 | `ticker:MU` | ticker | additive-ticker | MU | 55 d | -317 / 139 / PF 0.87 · 22:+7 23:-98 24:-173 25:+232 26:-284 · fail: added_pnl, added_pf, combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added -317 / 139 / PF 0.87 (worst yr -284, worst day -150) · cooldown to 2027-04-06 |
 | 42 | `ticker:SHOP` | ticker | additive-ticker | SHOP | 55 d | +622 / 113 / PF 1.30 · 22:+708 23:-445 24:+4 25:+43 26:+312 · fail: combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added +622 / 113 / PF 1.30 (worst yr -445, worst day -103) · cooldown to 2027-04-06 |
 | 43 | `ticker:UBER` | ticker | additive-ticker | UBER | 55 d | -305 / 84 / PF 0.79 · 22:-166 23:-164 24:+270 25:-33 26:-211 · fail: added_pnl, added_pf, combined_pf, combined_years_not_worse, added_worst_year · base iex_v18: +1728 / 436 / PF 1.37 · added -305 / 84 / PF 0.79 (worst yr -211, worst day -103) · cooldown to 2027-04-06 |
-| 51 | `lab-na-core` | config | quality-config | base | 28 d | +2857 / 382 / PF 1.82 [1.44-2.29] · sign-flip p 0.00 · ex-22 PF 1.66 · best of 33 cells · 22:+1056 23:+78 24:+592 25:+462 26:+669 · fail: paired_pnl_lower_bound · base iex_v18: +1829 / 434 / PF 1.40 · cooldown to 2027-05-02 |
+| 51 | `lab-na-core` | config | quality-config | base | 29 d | +2857 / 382 / PF 1.82 [1.44-2.29] · sign-flip p 0.00 · ex-22 PF 1.66 · best of 33 cells · 22:+1056 23:+78 24:+592 25:+462 26:+669 · fail: paired_pnl_lower_bound · base iex_v18: +1829 / 434 / PF 1.40 · cooldown to 2027-05-02 |
 
 ### withdrawn (9)
 
 | id | name | kind | gate | tickers | since | backtest (5y P&L / trades / PF · per year · gate) |
 |---:|---|---|---|---|---|---|
 | 4 | `vpin-0.26` | config | quality-config | base | 64 d | +1646 / 324 / PF 1.48 [1.15-1.93] · sign-flip p 0.01 · ex-22 PF 1.28 · best of 12 cells · 22:+820 23:+42 24:+105 25:+210 26:+469 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 |
-| 6 | `stress-s15-core` | config | additive-config | base | 62 d | +2003 / 459 / PF 1.41 [1.15-1.79] · sign-flip p 0.01 · ex-22 PF 1.20 · best of 17 cells · 22:+1226 23:-3 24:-24 25:+376 26:+429 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 · added +274 / 23 / PF 3.32 (worst yr -4, worst day -44) |
-| 28 | `size-vpin26-x1.25` | config | sizing-config | base | 59 d | +2155 / 436 / PF 1.40 [1.16-1.80] · sign-flip p 0.01 · ex-22 PF 1.22 · 22:+1194 23:+46 24:+10 25:+410 26:+496 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 · added +0 / 0 / PF 0.00 (worst yr +0, worst day +0) |
+| 6 | `stress-s15-core` | config | additive-config | base | 63 d | +2003 / 459 / PF 1.41 [1.15-1.79] · sign-flip p 0.01 · ex-22 PF 1.20 · best of 17 cells · 22:+1226 23:-3 24:-24 25:+376 26:+429 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 · added +274 / 23 / PF 3.32 (worst yr -4, worst day -44) |
+| 28 | `size-vpin26-x1.25` | config | sizing-config | base | 60 d | +2155 / 436 / PF 1.40 [1.16-1.80] · sign-flip p 0.01 · ex-22 PF 1.22 · 22:+1194 23:+46 24:+10 25:+410 26:+496 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 · added +0 / 0 / PF 0.00 (worst yr +0, worst day +0) |
 | 29 | `thrust-1h15` | config | quality-config | base | 60 d | +1714 / 278 / PF 1.63 [1.28-2.23] · sign-flip p 0.00 · ex-22 PF 1.51 · best of 19 cells · 22:+644 23:+55 24:-56 25:+396 26:+676 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 |
 | 44 | `spy-sqrt-band` | config | volume-config | base | 55 d | +2195 / 460 / PF 1.46 [1.20-1.84] · sign-flip p 0.00 · ex-22 PF 1.27 · best of 17 cells · 22:+1144 23:+77 24:+116 25:+371 26:+486 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 |
 | 45 | `spy-sqrt-band-1h15` | config | quality-config | base | 55 d | +2044 / 309 / PF 1.70 [1.36-2.25] · sign-flip p 0.00 · ex-22 PF 1.60 · best of 17 cells · 22:+708 23:+125 24:+81 25:+428 26:+703 · **pass** · base iex_v18: +1728 / 436 / PF 1.37 |
-| 46 | `qqq-noise-pm-vol` | config | quality-config | base | 54 d | — |
-| 47 | `qqq-noise-pm-vol` | config | quality-config | base | 54 d | — |
-| 49 | `spy-sqrt-band-v020` | config | volume-config | base | 32 d | +2445 / 492 / PF 1.48 [1.19-1.81] · sign-flip p 0.00 · ex-22 PF 1.28 · best of 24 cells · 22:+1275 23:+60 24:+475 25:+166 26:+468 · **pass** · base iex_v18: +1829 / 434 / PF 1.40 |
+| 46 | `qqq-noise-pm-vol` | config | quality-config | base | 55 d | — |
+| 47 | `qqq-noise-pm-vol` | config | quality-config | base | 55 d | — |
+| 49 | `spy-sqrt-band-v020` | config | volume-config | base | 33 d | +2445 / 492 / PF 1.48 [1.19-1.81] · sign-flip p 0.00 · ex-22 PF 1.28 · best of 24 cells · 22:+1275 23:+60 24:+475 25:+166 26:+468 · **pass** · base iex_v18: +1829 / 434 / PF 1.40 |
 
 ## last 20 events
 

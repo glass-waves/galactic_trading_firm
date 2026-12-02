@@ -9,6 +9,7 @@ evaluation gate → promotion proposal → human promotes (docs/plans/2026-09-26
   pipeline.py show NAME
   pipeline.py advance [--max-backtests N] [--dry-run]      # the nightly entry point
   pipeline.py backtest NAME | evaluate NAME [--force] | withdraw NAME [--reason R] | retire-shadow NAME [--reason R]
+  pipeline.py rollback --reason R [--to ROW]                # new promoted row = copy of a previous one (autopromote.py)
   pipeline.py regate NAME --gate GATE                       # re-gate an existing backtest_passed/failed candidate,
                                                              # reusing its sweep + materialized row; no new sweep
   pipeline.py report [--markdown]                           # regenerates docs/pipeline/status.md
@@ -46,6 +47,7 @@ import materialize  # noqa: E402
 import metrics  # noqa: E402
 import report  # noqa: E402
 import shadow  # noqa: E402
+import autopromote  # noqa: E402
 
 ROOT = HERE.parents[1]
 DATA = ROOT / "data"
@@ -87,7 +89,7 @@ def _max_books_default() -> int:
 MAX_BOOKS = _max_books_default()
 MAX_NEW_TICKER_FETCHES = 2
 COVERAGE_RETRY_DAYS = 1  # a stale tail is transient: retry the next night (was 7 until 2026-10-05)
-TERMINAL = {"backtest_failed", "shadow_failed", "rejected", "withdrawn", "promoted"}
+TERMINAL = {"backtest_failed", "shadow_failed", "rejected", "withdrawn", "promoted", "rolled_back"}
 def _shadow_switch_default() -> str:
     """the env var wins; otherwise the value the installed nightly unit sets, so a manual
     `report` / `advance` agrees with what the timer does (status.md header was inconsistent)."""
@@ -1024,9 +1026,10 @@ def run_regate(cand: dict, new_gate_raw: str, actor: str = "pipeline") -> str:
     reusing the existing sweep tag and materialized row (no new sweep, no new materialization).
     records a 'regate' event with the old and new gate names."""
     cid = cand["id"]
-    if cand["stage"] not in ("backtest_passed", "backtest_failed", "shadow"):
-        raise PipelineError(f"#{cid} is in stage '{cand['stage']}'; regate applies to backtest_passed/backtest_failed/shadow only")
-    in_shadow = cand["stage"] == "shadow"
+    if cand["stage"] not in ("backtest_passed", "backtest_failed", "shadow", "promotion_proposed"):
+        raise PipelineError(f"#{cid} is in stage '{cand['stage']}'; regate applies to backtest_passed/backtest_failed/shadow/promotion_proposed only")
+    # a candidate in its trial or already proposed is re-judged in place: a pass keeps the stage, a fail ends it
+    in_shadow = cand["stage"] in ("shadow", "promotion_proposed")
     old_gate = cand["gate"]
     new_gate = gates.resolve(new_gate_raw, cand["kind"])
     tag = cand.get("backtest_tag")
@@ -1074,11 +1077,11 @@ def run_regate(cand: dict, new_gate_raw: str, actor: str = "pipeline") -> str:
         # refreshed gate result; a fail ends the trial (book retired, cooldown) exactly like a shadow fail
         failed = gates.failed_names(g)
         if passed:
-            event_only(cand, actor, {"event": "regate", "from_gate": old_gate, "to_gate": new_gate, "pass": True, "stage": "shadow",
+            event_only(cand, actor, {"event": "regate", "from_gate": old_gate, "to_gate": new_gate, "pass": True, "stage": cand["stage"],
                                      "pnl": m["pnl"], "n": m["n"], "pf": m["pf"]},
                        sets={"gate": new_gate, "backtest_result": result, "backtest_at": db.Raw("now()")})
-            log(f"#{cid} {cand['name']}: regate in shadow under {new_gate}: PASS — trial continues")
-            return "shadow"
+            log(f"#{cid} {cand['name']}: regate in {cand['stage']} under {new_gate}: PASS — stage kept")
+            return cand["stage"]
         fail_shadow(cand, actor, "regate_failed: " + ",".join(failed),
                     {"regate": {"gate": new_gate, "failed": failed, "backtest_result": result}},
                     f"regated under {new_gate}: " + ",".join(failed))
@@ -1210,6 +1213,8 @@ def cmd_advance(a) -> int:
         if not SHADOW_BOOKS_ENABLED:
             log("shadow-book creation is disabled (PIPELINE_SHADOW_BOOKS != 1): backtest_passed candidates are reported, not started")
         detect_promotions(cands, actor, dry)
+        # agent-driven promotion + rollback watch (autopromote.py; owner's decision 2026-12-01)
+        autopromote.advance(cands, actor, dry)
         for c in [c for c in cands if c["stage"] == "shadow"]:
             try:
                 evaluate_shadow(c, actor, dry_run=dry)
@@ -1272,6 +1277,13 @@ def cmd_withdraw(a) -> int:
         extra += f"UPDATE config_versions SET status = 'rejected' WHERE id = {int(cid)} AND status IN ('backtesting', 'validated');\n"
     transition(cand, "withdrawn", actor_for("human"), {"event": "withdrawn", "reason": reason}, extra_sql=extra)
     write_status()
+    return 0
+
+
+def cmd_rollback(a) -> int:
+    with Lock(PIPELINE_LOCK, 0, "pipeline"):
+        new_id = autopromote.rollback(a.to, a.reason, actor_for("human"))
+    print(f"promoted row {new_id}")
     return 0
 
 
@@ -1373,12 +1385,14 @@ def write_status() -> Path:
             except db.DbError as e:
                 c["shadow_status"] = {"due_reason": f"status unavailable: {e}"[:120]}
     ev = events(limit=20)
+    auto = db.query("SELECT e.ts, e.detail, c.name FROM pipeline_events e JOIN pipeline_candidates c ON c.id = e.candidate_id "
+                    "WHERE e.detail->>'event' IN ('auto_promoted', 'rollback') ORDER BY e.ts DESC, e.id DESC LIMIT 10")
     try:
         btag, _ = live_baseline(promoted_row())
     except (PipelineError, db.DbError):
         btag = "iex_v18"
     baseline = metrics.summarize(btag) if metrics.sweep_files_present(btag) else None
-    md = report.render(cands, ev, baseline, {"shadow_books_enabled": SHADOW_BOOKS_ENABLED})
+    md = report.render(cands, ev, baseline, {"shadow_books_enabled": SHADOW_BOOKS_ENABLED, "auto_promote_enabled": autopromote.enabled(), "auto_events": auto})
     return report.write(md)
 
 
@@ -1428,6 +1442,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rerun", action="store_true", help="re-sweep and re-gate a backtest_passed/failed candidate (same materialized row)")
     p.add_argument("--reason", help="why (recorded in pipeline_events with --rerun)")
     p.set_defaults(fn=cmd_backtest)
+    p = sp.add_parser("rollback", help="supersede the promoted row with a NEW copy of a previous one (default: the row it superseded); human or the watch")
+    p.add_argument("--to", type=int, help="config_versions row to copy (default: the most recently superseded row)")
+    p.add_argument("--reason", required=True)
+    p.set_defaults(fn=cmd_rollback)
     p = sp.add_parser("regate", help="re-evaluate an existing backtest under a different gate (no new sweep)")
     p.add_argument("name")
     p.add_argument("--gate", required=True, help="volume-config | quality-config | stress-mode | additive-config | additive-ticker | sizing-config | standalone-strategy | default-ticker")

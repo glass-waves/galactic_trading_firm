@@ -13,9 +13,10 @@ commit — see §8.
 a rust intraday engine (`crates/`) trades four mega-caps short-only on an alpaca paper account from a
 desktop, 06:10–13:10 PT on weekdays, with every decision keyed to one immutable `config_versions`
 row (the promoted row; today **row 25**, `lab-na-bundle`). nothing with an LLM in it places, cancels or
-flattens an order. AI tunes the *config*: through the pipeline lane, which ends in a human
-`UPDATE … status='promoted'`, or — one guardrailed exception — the eod-review check-in's
-`scripts/update_config.sh` (one validated parameter for the next session; allow-listed, never yet used).
+flattens an order. AI tunes the *config* through the pipeline lane, which since 2026-12-01 ends in the
+pipeline's own guardrailed promotion (`scripts/pipeline/autopromote.py`: lineage, baseline currency, 2-session
+veto window, 10-session rate limit, 20-session rollback lockout, a 10-session rollback watch) or in a human's
+`UPDATE … status='promoted'`. no session or check-in promotes (the eod-review `update_config.sh` path was retired).
 the loop is: idea → patch over the promoted blob → multi-year deterministic replay against the
 promoted row's own replay → a shadow book trading the candidate live with simulated fills → a parity
 check → a written promotion proposal → a human. every stage leaves a row in postgres and a commit.
@@ -58,15 +59,16 @@ check → a written promotion proposal → a human. every stage leaves a row in 
 |---|---|---|
 | **pipeline** (`scripts/pipeline/pipeline.py`, nightly 20:30 PT, no LLM) | materialize a patch as a `config_versions` row (`status='backtesting'`), run the gate sweep, insert `books` rows for shadows, write `validated` / `rejected`, append a *promotion proposal* to `docs/pipeline/status.md` | set `status='promoted'`; change the primary's tickers; touch crates |
 | **lab** (`scripts/lab/`, run by agents in a session) | replay specs over fixed windows, judge them against pre-registered tests, write reports under `research/lab/` | reveal the holdout outside the protocol (`LAB_REVEAL=1` is a decision, write it down) |
-| **claude check-ins** (`preopen-check` 06:15, `eod-review` 13:30, `ideate` Sun 18:00; `claude -p` under systemd) | read state, write `agent_memos`, notify, propose. **eod-review alone has tuning authority** (skill §4): one parameter, validated on the last 20 sessions, applied for the next session with `scripts/update_config.sh`, which inserts a *new promoted row* — the one automated path to a promotion. never exercised to date (no `created_by='claude_eod'` rows) | run the trader, place or flatten orders, edit crates, `git push`, promote through the pipeline lane |
+| **claude check-ins** (`preopen-check` 06:15, `eod-review` 13:30, `ideate` Sun 18:00; `claude -p` under systemd) | read state, write `agent_memos`, notify, propose. eod-review's one-parameter change (skill §4) is filed as a pipeline candidate (`propose --source routine`) since 2026-12-01; its former `update_config.sh` path is retired | run the trader, place or flatten orders, edit crates, `git push`, promote or roll back (the nightly pipeline and the human do that) |
 | **cloud EOD routine** (`docs/routines/eod-report.md`, 13:35 PT; **silent since 2026-10-20**) | write `docs/reports/<date>.md`, `docs/briefings/<next>.md`, `docs/research_queue.md` | anything else |
 | **human** | promote, roll back, withdraw, decide holdout reveals, change gates, change timers / units / settings.json | — |
 
 the chain of custody for one tuning change: patch json → `pipeline.py propose` (row in
 `pipeline_candidates`, gate named up front, `cells_scanned` declared) → nightly sweep → `books` row →
-20+ sessions / 15+ trades → `status.md` proposal → human SQL. there is no path where an agent's output
-reaches the live engine without the human SQL — except the eod-review path above, which the human can
-close by removing `update_config.sh` from the check-in allow-list and skill §4.
+20+ sessions / 15+ trades → `status.md` proposal → after ≥ 2 more hosted sessions the pipeline promotes it
+itself (`PIPELINE_AUTO_PROMOTE=1`; `withdraw` is the veto) or a human does. the only paths to the live engine are
+that nightly promotion and the human SQL; the eod-review `update_config.sh` path was retired 2026-12-01 (the
+allow-list line in `.claude/settings.json` is the human's to remove).
 
 ## 3. backtesting and determinism
 
@@ -194,8 +196,8 @@ rules of the road:
   `max_capital_deployed_pct` is never read; `ticker_overrides.sizing_fraction` is ignored under
   `indicator_tiered` sizing; per-ticker `entry_threshold` does nothing on a window-only config; sizing
   actions do not stack; the replay does not enforce `max_concurrent_positions`.
-- **rollback** = insert a copy of the old blob as a *new* promoted row (`scripts/update_config.sh`);
-  flipping an old row back is invisible to the watcher.
+- **rollback** = insert a copy of the old blob as a *new* promoted row (`pipeline.py rollback --reason ... [--to ROW]`,
+  also what the 10-session watch runs automatically); flipping an old row back is invisible to the watcher.
 - **prune.** a closed round keeps its report, generators, judge json and the patch/spec files of
   finalists and anything a later step consumes; the rest is deleted and the round's README names the
   commit that holds it (`git show <sha>:<path>`). caches (`data/bars*`, `data/lab_cache`,
@@ -231,8 +233,8 @@ known gaps as of this revision: the calendar is fetched once at start (a calenda
 
 **human only** (never do these from a session; write the SQL / command into the report instead):
 
-- promote or roll back a config row; `superseded` flips. (the eod-review check-in's guardrailed
-  `update_config.sh` path is the sanctioned exception; an agent in a session never uses it.)
+- promote or roll back a config row by hand; `superseded` flips. (the nightly pipeline does both under
+  `autopromote.py`'s guardrails; an agent in a session never does, and check-ins no longer can.)
 - create or retire a `books` row (the auto-mode classifier denies the INSERT to the agent; write it out).
 - withdraw a candidate, change a gate's thresholds, change `cells_scanned` after the fact.
 - reveal the holdout (`LAB_REVEAL=1`), or run any window after 2026-10-30 — allowed when pre-declared and
@@ -276,6 +278,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-01 (later) — agent-driven promotion approved and implemented (`scripts/pipeline/autopromote.py`, `pipeline.py rollback`); §1, §2.2, §5, §7 updated; the eod-review `update_config.sh` authority retired.
 - 2026-12-01 (later) — secrets moved out of the repo to `~/.config/galactic_trading_firm/env` (`GTF_ENV_FILE`; `.env` fallback for un-migrated clones); units, scripts, rust and python all resolve it the same way.
 - 2026-12-01 — exchange calendar (`data_feed::market_calendar`, `scripts/trading_day.sh`, `logs/session_today.json`): holidays end the trader, early closes clamp every book; §6 rows updated, the holiday gap left the known gaps. the seven stale v18 candidates were withdrawn 11-29 (§5 state).
 - 2026-12-01 — §2.1: inert-config lint (`types::config::validate` / `materialize.validate_blob`); `propose` refuses new inert knobs and unmatched `disable` ids.

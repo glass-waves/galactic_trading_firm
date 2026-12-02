@@ -111,9 +111,10 @@ not evidence: today's P&L, a 3-trade losing streak, "it feels slow", a single bi
   override (`scripts/backtest_range.sh <tag> <start> <end> <flags>`, max 2 concurrent,
   ~8 s/day) and compare with `scripts/report_backtest.py --year 2026 --compare v13 <tag>` (and `--year 2025`). require:
   P&L not worse, max drawdown not worse by > 20 %, trades/day within ±50 % of current.
-- **apply for tomorrow** with `./scripts/update_config.sh '<jq>' '<reason + evidence + validation numbers>' claude_eod`.
-  the trader is stopped now, so it will start on the new row at 06:10 PT. confirm the new
-  row is `promoted` and has `parent_version_id` set.
+- **hand it to the pipeline** (since 2026-12-01 you never change the promoted row yourself; `update_config.sh` is
+  retired for check-ins): write the change as a patch json under `research/eod/<date>_<name>.patch.json` and
+  `python3 scripts/pipeline/pipeline.py propose --name eod-<name> --kind config --patch <file> --gate <gate> --source routine --cells-scanned 1 --notes "<evidence + validation numbers>"`.
+  the lane backtests it, shadows it and promotes it under its guardrails (`docs/pipeline.md` §6).
 - **record** it: memo with `memo_type='eod_review'`, `agent='claude_eod'`,
   `proposed_config_version_id=<new row>`, reasoning = evidence + validation + the
   condition under which you would revert.
@@ -170,7 +171,7 @@ export has run. a shadow's live/replay mismatch is a WARNING for the pipeline (p
 never a reason to tune the primary; a shadow's P&L is never evidence for a config change. you may
 recommend "promote candidate NAME (config row N)" only by quoting a proposal block in
 `docs/pipeline/status.md`; the promotion SQL is the human's (`docs/pipeline.md` §6), not yours, and
-`update_config.sh` is still the only way you change the primary.
+you never change the primary: proposals go through `pipeline.py propose`, and only the pipeline (under its guardrails) or the human promotes.
 
 ## output
 
@@ -194,8 +195,8 @@ call `./scripts/notify.sh info "<that line>"` (warning/critical if plumbing mism
   is whether live fills, latency and the exit plumbing match the replay — compare
   `broker_entry_price`/`broker_exit_price` against the bar opens, and the exit-reason mix against
   the numbers above. do not tune entry thresholds on a week of data.
-- rollback = re-insert the v15 blob (row 9) as a new promoted row via `update_config.sh`, never
-  `UPDATE … SET status`.
+- rollback = `python3 scripts/pipeline/pipeline.py rollback --reason ... [--to ROW]` (a new promoted row that copies ROW), never
+  `UPDATE … SET status` — and never from a check-in: report it.
 
 ## v17 notes (promoted 2026-09-12 ~13:30 PT, config_versions row 11)
 
@@ -209,7 +210,7 @@ call `./scripts/notify.sh info "<that line>"` (warning/critical if plumbing mism
   a WARNING (plumbing), not a strategy signal; do not loosen the window to compensate.
 - `near_miss` rows mentioning `cross_1m … not ≥ / not ≤` mean SPY was moving more than 0.2 %
   either way: the filter doing its job.
-- rollback = re-insert the v16 blob (row 10) as a new promoted row via `update_config.sh`.
+- rollback = `pipeline.py rollback --to 10 --reason ...` (human).
 
 ## realized cost check (v17, added 2026-09-12)
 
