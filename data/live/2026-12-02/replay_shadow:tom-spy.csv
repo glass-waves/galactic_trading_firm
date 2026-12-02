@@ -1,0 +1,3 @@
+row_type,date,ticker,direction,entry_time,exit_time,entry_price,exit_price,size,pnl,pnl_pct,hold_duration_ms,exit_reason,entry_reason,candle_pattern,entry_composite,exit_composite,entry_1m,entry_5m,entry_1h,exit_1m,exit_5m,exit_1h,max_composite,max_composite_time,positive_ticks,total_ticks
+trade,2026-12-02,SPY,Long,2026-12-02T14:31:00+00:00,2026-12-02T20:56:00+00:00,738.7466,738.8833,4.00,0.55,0.000185,23100000,SessionClose,window:tom long,hammer,-0.1487,-0.2189,-0.4203,-0.3188,0.2821,-0.5756,-0.3550,0.1721,,,
+summary,2026-12-02,SPY,,,,,,,0.55,,1,,,,,,,,,,,,0.9433,2026-11-24T14:45:00+00:00,1579,2161

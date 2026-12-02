@@ -1,0 +1,11 @@
+near-miss bars on 2026-12-02: 9
+  NVDA  09:30 ET  short would have made +1.14% (max_hold at 11:01)   filtered by: 5m thrust short: FiveMinute -0.69 not lagging by 0.10, OneHour 0.05>-0.10, cross_1m none<-
+  MSFT  09:31 ET  short would have made -0.08% (breakeven at 09:55)   filtered by: 5m thrust short: FiveMinute -0.45 not lagging by 0.10, FiveMinute -0.45>-0.50
+  NVDA  09:35 ET  short would have made -0.12% (breakeven at 09:48)   filtered by: 5m thrust short: FiveMinute -0.80 not lagging by 0.10
+  MSFT  09:36 ET  short would have made -0.69% (max_hold at 10:17)   filtered by: 5m thrust short: FiveMinute -0.65 not lagging by 0.10
+  NVDA  09:58 ET  short would have made -0.61% (breakeven at 10:11)   filtered by: 5m thrust short: cross_1m 0.79>0.40, vpin_1m.raw_vpin 0.03<0.20
+  NVDA  10:03 ET  short would have made -0.27% (breakeven at 10:34)   filtered by: 5m thrust short pm: vpin_1m.raw_vpin 0.06<0.20
+  NVDA  10:16 ET  short would have made -0.20% (breakeven at 10:34)   filtered by: 5m thrust short pm: vpin_1m.raw_vpin 0.00<0.20
+  NVDA  10:21 ET  short would have made -0.82% (max_hold at 11:02)   filtered by: 5m thrust short pm: FiveMinute -0.55 not lagging by 0.10, vpin_1m.raw_vpin 0.09<0.20
+  NVDA  10:26 ET  short would have made -1.13% (max_hold at 11:07)   filtered by: 5m thrust short pm: vpin_1m.raw_vpin 0.01<0.20
+sum of hypothetical short returns: -2.78%  (positive = the filters cost us; negative = they saved us)
