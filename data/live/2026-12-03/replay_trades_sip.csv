@@ -1,0 +1,7 @@
+row_type,date,ticker,direction,entry_time,exit_time,entry_price,exit_price,size,pnl,pnl_pct,hold_duration_ms,exit_reason,entry_reason,candle_pattern,entry_composite,exit_composite,entry_1m,entry_5m,entry_1h,exit_1m,exit_5m,exit_1h,max_composite,max_composite_time,positive_ticks,total_ticks
+summary,2026-12-03,AMZN,,,,,,,0.00,,0,,,,,,,,,,,,0.9053,2026-11-25T15:06:00+00:00,1785,2312
+trade,2026-12-03,AAPL,Short,2026-12-03T14:45:00+00:00,2026-12-03T15:26:00+00:00,345.6313,345.9488,10.00,-3.17,-0.000919,2460000,MaxHoldTimeout,window:5m thrust short,shooting_star,-0.5405,-0.1244,-0.5338,-0.7164,-0.1910,-0.5406,-0.1056,-0.0232,,,
+summary,2026-12-03,AAPL,,,,,,,-3.17,,1,,,,,,,,,,,,0.7928,2026-11-25T17:17:00+00:00,1409,2287
+summary,2026-12-03,NVDA,,,,,,,0.00,,0,,,,,,,,,,,,0.9208,2026-11-25T14:58:00+00:00,1732,2340
+trade,2026-12-03,MSFT,Short,2026-12-03T14:35:00+00:00,2026-12-03T15:36:00+00:00,468.3445,468.7156,7.00,-2.60,-0.000792,3660000,BreakevenStop,window:5m thrust short,hammer,-0.5514,0.0280,-0.4600,-0.7361,-0.2124,0.5626,0.0380,-0.1701,,,
+summary,2026-12-03,MSFT,,,,,,,-2.60,,1,,,,,,,,,,,,0.9050,2026-11-25T15:06:00+00:00,1129,2278

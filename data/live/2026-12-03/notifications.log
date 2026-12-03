@@ -1,0 +1,4 @@
+2026-12-03T06:10:03-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-03T07:00:02-08:00 [info] NVDA +2.01% vs today's open (149.105 vs 146.16) at 1000 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-03T09:50:02-08:00 [info] SPY +1.01% vs today's open (740.505 vs 733.13) at 1250 ET — primary: flat, daily P&L -0.03; shadows in a trade: shadow:qqq-noise-pm-vol
+2026-12-03T11:35:02-08:00 [warning] NVDA -2.08% off its intraday high (149.15 vs 152.325) at 1435 ET — primary: flat, daily P&L -0.03; shadows in a trade: none
