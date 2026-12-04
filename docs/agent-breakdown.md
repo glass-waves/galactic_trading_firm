@@ -205,6 +205,8 @@ rules of the road:
 
 ## 6. routine health checks and what each failure looks like
 
+every alert below is written to `logs/notifications.log` (the export copies the day's lines); since 2026-12-04 only levels `trade` (a primary fill, sent by the trader) and `critical` are pushed to the phone (`scripts/notify.sh`, `NOTIFY_PUSH_LEVELS`). abnormal-move lines are `info`. so "the owner saw nothing" no longer means "nothing was logged" — read the log.
+
 | when (PT) | job | healthy | failure signature → meaning → action |
 |---|---|---|---|
 | 06:10 | `paper-trader.timer` → service | `active`, `NRestarts=0`, journal "warm-up … 8 days", `engine_state` rows for every (book, ticker) updating ≤ 30 s | `inactive`/`failed` → CRITICAL, start by hand after checking `/v2/positions`; "starting cold" / "fewer than 3 trading days" → hourly scores suspect (WARNING); "BROKER HOLDS A POSITION THE ENGINE DOES NOT KNOW ABOUT" → orphan, human closes |
@@ -278,6 +280,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-04 — notifications: trade-level pushes for primary fills; everything else logged only, except critical (`NOTIFY_PUSH_LEVELS`); abnormal moves demoted to info.
 - 2026-12-01 (later) — agent-driven promotion approved and implemented (`scripts/pipeline/autopromote.py`, `pipeline.py rollback`); §1, §2.2, §5, §7 updated; the eod-review `update_config.sh` authority retired.
 - 2026-12-01 (later) — secrets moved out of the repo to `~/.config/galactic_trading_firm/env` (`GTF_ENV_FILE`; `.env` fallback for un-migrated clones); units, scripts, rust and python all resolve it the same way.
 - 2026-12-01 — exchange calendar (`data_feed::market_calendar`, `scripts/trading_day.sh`, `logs/session_today.json`): holidays end the trader, early closes clamp every book; §6 rows updated, the holiday gap left the known gaps. the seven stale v18 candidates were withdrawn 11-29 (§5 state).

@@ -27,7 +27,7 @@ use types::tick_result::{TickEvent, TickResult};
 use crate::broker::{Broker, BrokerError, BrokerPosition, OrderFill, OrderState, OrphanClose, SimulatedBroker};
 use crate::config_watcher::try_build_engine;
 use crate::live_session::{LiveSession, TradeWithScores};
-use crate::notify::{notify_critical, notify_warning};
+use crate::notify::{notify_critical, notify_trade, notify_warning};
 use crate::session_clock::{eastern_date, is_regular_hours};
 use types::scoring::TimescaleScores;
 use crate::state_writer::{
@@ -1265,6 +1265,15 @@ impl Book {
                                 engine_price = market.last_price,
                                 "broker order filled"
                             );
+                            if self.spec.is_primary() && !matches!(self.sink, Sink::Replay(_)) {
+                                notify_trade(format!(
+                                    "{} {:.0} {ticker} @ {:.2} ({})",
+                                    if matches!(direction, types::TradeDirection::Long) { "BOUGHT" } else { "SOLD SHORT" },
+                                    fill.quantity,
+                                    fill.fill_price,
+                                    result.entry_reason
+                                ));
+                            }
                             if (fill.quantity - shares).abs() > 0.5 {
                                 warn!(book = %self.spec.name, ticker = %ticker, requested = shares, filled = fill.quantity, "broker filled a different quantity than the engine sized");
                             }
@@ -1358,6 +1367,19 @@ impl Book {
             config_version = tws.config_version_id,
             "trade completed"
         );
+        if self.spec.is_primary() && matches!(self.sink, Sink::Live { .. }) {
+            let t = &tws.trade;
+            notify_trade(format!(
+                "{} {:.0} {} @ {:.2} → {:+.2} ({:?}, held {} min)",
+                if matches!(t.direction, types::TradeDirection::Long) { "SOLD" } else { "COVERED" },
+                t.size,
+                t.ticker,
+                broker_exit_price.unwrap_or(t.exit_price),
+                t.pnl,
+                t.exit_reason,
+                t.hold_duration_ms / 60_000
+            ));
+        }
         match &self.sink {
             Sink::Live { trade_writer, .. } => match trade_writer.write_trade(tws, broker_exit_price).await {
                 Ok(trade_id) => info!(book = %self.spec.name, trade_id, "trade written to database"),

@@ -195,13 +195,13 @@ for sym in sorted(d):
     po, ph = (last - o) / o * 100, (last - h) / h * 100
     if dry == "1": print(f"# {sym}: open {o} high {h} last {last} -> {po:+.2f}% vs open, {ph:+.2f}% off high", file=sys.stderr)
     if sym == "SPY":
-        if po <= -spct: print(f"critical|move_SPY_open_down|SPY|SPY {po:+.2f}% vs today's open ({last} vs {o})")
+        if po <= -spct: print(f"info|move_SPY_open_down|SPY|SPY {po:+.2f}% vs today's open ({last} vs {o})")
         elif po >= spct: print(f"info|move_SPY_open_up|SPY|SPY {po:+.2f}% vs today's open ({last} vs {o})")
-        if ph <= -shigh: print(f"critical|move_SPY_high_down|SPY|SPY {ph:+.2f}% off its intraday high ({last} vs {h})")
+        if ph <= -shigh: print(f"info|move_SPY_high_down|SPY|SPY {ph:+.2f}% off its intraday high ({last} vs {h})")
     else:
-        if po <= -npct: print(f"warning|move_{sym}_open_down|{sym}|{sym} {po:+.2f}% vs today's open ({last} vs {o})")
+        if po <= -npct: print(f"info|move_{sym}_open_down|{sym}|{sym} {po:+.2f}% vs today's open ({last} vs {o})")
         elif po >= npct: print(f"info|move_{sym}_open_up|{sym}|{sym} {po:+.2f}% vs today's open ({last} vs {o})")
-        if ph <= -nhigh: print(f"warning|move_{sym}_high_down|{sym}|{sym} {ph:+.2f}% off its intraday high ({last} vs {h})")
+        if ph <= -nhigh: print(f"info|move_{sym}_high_down|{sym}|{sym} {ph:+.2f}% off its intraday high ({last} vs {h})")
 PY
 )"
     # fd 3: book_context runs psql (docker exec -i), which would eat the loop's stdin

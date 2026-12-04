@@ -81,6 +81,12 @@ pub fn notify_blocking(level: &'static str, message: String) {
     }
 }
 
+/// a real fill on the primary (bought / sold / sold short / covered): the one thing the owner
+/// wants pushed to the phone (2026-12-04); notify.sh's NOTIFY_PUSH_LEVELS decides what is pushed.
+pub fn notify_trade(message: String) {
+    notify("trade", message);
+}
+
 /// WARNING to the human: something the trader handled itself but wants looked at.
 pub fn notify_warning(message: String) {
     warn!(severity = "WARNING", message = %message, "WARNING");
