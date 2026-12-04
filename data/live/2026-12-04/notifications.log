@@ -1,0 +1,11 @@
+2026-12-04T06:10:02-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-04T07:10:02-08:00 [warning] AMZN -2.10% off its intraday high (253.95 vs 259.41) at 1010 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-04T07:10:03-08:00 [warning] NVDA -2.29% off its intraday high (137.915 vs 141.15) at 1010 ET — primary: short from 138.91 (unrealized 22.37), daily P&L 0.00; shadows in a trade: shadow:lab-tier-x150 short
+2026-12-04T07:25:02-08:00 [warning] NVDA -2.44% vs today's open (136.67 vs 140.09) at 1025 ET — primary: short from 138.91 (unrealized 45.46), daily P&L -1.83; shadows in a trade: shadow:lab-tier-x150 short
+2026-12-04T10:05:02-08:00 [warning] MSFT -2.03% off its intraday high (449.8 vs 459.12) at 1305 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
+2026-12-04T10:35:03-08:00 [warning] MSFT -2.06% vs today's open (448.73 vs 458.16) at 1335 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
+2026-12-04T12:25:06-08:00 [critical] SPY -1.09% vs today's open (726.19 vs 734.21) at 1525 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
+2026-12-04T12:35:05-08:00 [info] AMZN -2.12% off its intraday high (253.92 vs 259.41) at 1535 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
+2026-12-04T12:35:06-08:00 [info] MSFT -2.38% vs today's open (447.26 vs 458.16) at 1535 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
+2026-12-04T12:35:06-08:00 [info] MSFT -2.58% off its intraday high (447.26 vs 459.12) at 1535 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
+2026-12-04T12:35:06-08:00 [info] NVDA -2.44% off its intraday high (137.705 vs 141.15) at 1535 ET — primary: flat, daily P&L 14.66; shadows in a trade: none
