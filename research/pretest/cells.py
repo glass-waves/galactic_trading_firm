@@ -808,3 +808,105 @@ CELLS.append(
          {"name": "long open->close on session k of the month", "rule": tom_day_k,
           "grid": [{"k": 2}, {"k": 1}, {"k": 3}]}],
      "verdict_fn": standard_verdict(4, 1.3), "verdict": cell_verdict})
+
+# ------------------------------------------------------------- 20. dealer-gamma gate from the free SqueezeMetrics GEX history
+# (#4 hedging-demand momentum / #12 dealer-gamma flows / #19 gamma pinning; round 4 data-feeds desk, 2026-12-05).
+# data: research/pretest/data/gex_squeezemetrics.csv = squeezemetrics.com/monitor/static/DIX.csv (date, SPX price, DIX, GEX;
+# daily from 2011-05, pulled 2026-12-05). GEX for date d is published at d's close, so a session is gated on the PRIOR
+# session's value (known before the open). round-4 guardrail: no session after 2025-06-30 is traded or read.
+GEX_FILE = f"{ROOT}/research/pretest/data/gex_squeezemetrics.csv"
+GEX_END = dt.date(2025, 6, 30)
+
+
+def _load_gex():
+    rows = sorted((dt.date.fromisoformat(r["date"]), float(r["gex"])) for r in csv.DictReader(open(GEX_FILE)))
+    return np.array([d.toordinal() for d, _ in rows]), np.array([g for _, g in rows])
+
+
+GEX_ORD, GEX_VAL = _load_gex()
+
+
+def gex_prior(d, window=60):
+    """(prior-session GEX, its percentile rank among the `window` sessions before it); nan when unknown."""
+    k = int(np.searchsorted(GEX_ORD, d.toordinal())) - 1      # last published value strictly before d
+    if k < 0:
+        return np.nan, np.nan
+    g = GEX_VAL[k]
+    hist = GEX_VAL[max(0, k - window):k]
+    pct = float((hist < g).mean() * 100) if len(hist) >= 20 else np.nan
+    return g, pct
+
+
+def gex_gated_momentum(b, i, p):
+    """c08's last-`hold`-min momentum (trade the sign of the 09:30 -> (390-hold) move into the close), gated on the
+    prior session's dealer gamma: regime 'neg' trades only when GEX < 0 (dealers short gamma -> hedging chases the
+    move; Baltussen-Da-Lammers-Martens 2021); regime 'high' FADES the move when GEX is in the top `pct` percentile of
+    the trailing 60 sessions (long gamma -> hedging leans against the move, pinning); regime 'all' is the ungated
+    comparison on the same truncated window (c08 found it dead)."""
+    d = b.dates[i]
+    if d > GEX_END:
+        return []
+    g, rank = gex_prior(d)
+    if np.isnan(g):
+        return []
+    regime, hold = p["regime"], p.get("hold", 30)
+    t = 390 - hold
+    if not b.full(i) or not b.has[i, :t].any():
+        return []
+    if regime == "neg" and not g < 0:
+        return []
+    if regime == "high" and (np.isnan(rank) or rank < p.get("pct", 80)):
+        return []
+    mom = b.exit_px(i, t) / b.session_open(i) - 1
+    if not np.isfinite(mom) or mom == 0:
+        return []
+    side = int(np.sign(mom)) * (-1 if regime == "high" else 1)
+    return [Order(i, t, side, i, 390)]
+
+
+def gex_ungated_order(b, i):
+    """control: the same momentum trade on any full session <= GEX_END (the pool random gates are drawn from)."""
+    o = gex_gated_momentum(b, i, {"regime": "all", "hold": 30})
+    return o[0] if o else None
+
+
+def gex_verdict(row):
+    """pre-registered bar for a GATE (not a book): on the primary point (regime neg, hold 30) net bps > +5, PF > 1.3,
+    >= 60 trades on the truncated window, positive in >= 3 of the 4 traded years 2022-2025 AND net positive from 2023
+    (2022 holds 104 of the 137 negative-GEX sessions; a 2022-only result is not a gate). the random same-size day
+    control (extra, p < 0.05) is enforced by the harness."""
+    m = row["primary"]
+    fails = []
+    if m["n"] < 60:
+        fails.append(f"{m['n']} trades (needs >= 60)")
+    if m["pf"] <= 1.3:
+        fails.append(f"PF {m['pf']:.2f} (needs > 1.3)")
+    if m.get("bps", 0) <= 5:
+        fails.append(f"{m.get('bps', 0):+.1f} bps/trade (needs > +5)")
+    if m["years_pos"] < 3:
+        fails.append(f"{m['years_pos']}/4 traded years positive (needs 3)")
+    from_2023 = sum(v["pnl"] for y, v in m.get("per_year", {}).items() if int(y) >= 2023)
+    if from_2023 <= 0:
+        fails.append(f"from 2023 {from_2023:+.0f} (needs > 0)")
+    return (not fails), ("; ".join(fails) or f"PF {m['pf']:.2f}, {m.get('bps', 0):+.1f} bps, {m['years_pos']}/4 years, from 2023 {from_2023:+.0f}")
+
+
+CELLS.append(
+    {"id": "c20_gex_gate", "anomaly": "#4/#12 dealer-gamma gate on last-30-min momentum from the free SqueezeMetrics GEX history (round 4 data-feeds desk, 2026-12-05)",
+     "instruments": ["SPY", "QQQ"],
+     "kill_text": "a GATE on an existing window, never a book (33 negative-GEX sessions from 2023 -> ~1 signal/month): primary point = "
+                  "regime neg (prior-session GEX < 0), hold 30, SPY: net bps > +5, PF > 1.3, >= 60 trades, >= 3 of the 4 traded years "
+                  "positive AND net positive from 2023; must beat the same trade on random same-size day sets (extra, p < 0.05). "
+                  "pre-registered neighbourhood: hold in {30, 45} for neg; regime high (fade, prior GEX >= 80th pct of trailing 60) hold 30; "
+                  "regime all = c08's ungated comparison; instruments SPY + QQQ. truncated at 2025-06-30 (round-4 guardrail). "
+                  "a pass earns an engine indicator study (stored daily value, nightly pull), not a candidate",
+     "variants": [
+         {"name": "negative-GEX sessions only: last-N-min momentum", "rule": gex_gated_momentum,
+          "grid": [{"regime": "neg", "hold": 30}, {"regime": "neg", "hold": 45}]},
+         {"name": "high-GEX sessions (>= 80th pct): fade the day's move in the last 30 min", "rule": gex_gated_momentum,
+          "grid": [{"regime": "high", "pct": 80, "hold": 30}]},
+         {"name": "ungated comparison (c08), same truncated window", "rule": gex_gated_momentum,
+          "grid": [{"regime": "all", "hold": 30}]}],
+     "verdict_fn": gex_verdict, "verdict": cell_verdict,
+     "extra": calendar_control([(f"neg-GEX gate vs random same-size day sets, {s}", s, gex_gated_momentum, {"regime": "neg", "hold": 30}, gex_ungated_order)
+                                for s in ("SPY", "QQQ")])})
