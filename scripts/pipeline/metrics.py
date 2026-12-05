@@ -578,8 +578,9 @@ def marginal_metrics(tag: str, baseline_tag: str, data_dir: Path = DATA) -> dict
 
 def full_metrics(tag: str, tickers: list[str] | None = None, data_dir: Path = DATA,
                  spy_ret: dict[str, float] | None = None, baseline_tag: str | None = None,
-                 want_standalone: bool = False, want_marginal: bool = True) -> dict:
-    """everything a gate may look at for one sweep tag. baseline_tag, when given, adds the
+                 want_standalone: bool = False, want_marginal: bool = True, want_second_book: bool = False) -> dict:
+    """everything a gate may look at for one sweep tag. want_second_book (the second-book gate) adds
+    metrics['second_book'] (second_book_metrics(): the plan 2026-12-05 §4 tests from 2023 on). baseline_tag, when given, adds the
     base/added marginal split against that tag's trades (metrics['marginal']) — or, when
     want_standalone is also set (the standalone-strategy gate), metrics['standalone']
     (standalone_metrics()) instead: a different, more expensive computation (daily series,
@@ -594,7 +595,9 @@ def full_metrics(tag: str, tickers: list[str] | None = None, data_dir: Path = DA
     if tickers:
         m["tickers"] = list(tickers)
     if baseline_tag:
-        if want_standalone:
+        if want_second_book:
+            m["second_book"] = second_book_metrics(tag, baseline_tag, data_dir)
+        elif want_standalone:
             m["standalone"] = standalone_metrics(tag, baseline_tag, data_dir)
         elif want_marginal:
             m["marginal"] = marginal_metrics(tag, baseline_tag, data_dir)
@@ -607,3 +610,127 @@ def fmt_stats(s: dict) -> str:
     if not s or s.get("n", 0) == 0:
         return "—"
     return f"{s['pnl']:+.0f} / {s['n']} / PF {s['pf']:.2f}"
+
+
+# ---------------------------------------------------------------- second-book gate (plan 2026-12-05 §4)
+
+SECOND_BOOK_START_YEAR = "2023"           # the record that counts: 2022 is reported, not gated
+SECOND_BOOK_EXTRA_BPS = 3.0               # the second helping of costs: another 3 bps per side ...
+SECOND_BOOK_EXTRA_PER_SHARE = 0.005       # ... and another half-spread per side
+SECOND_BOOK_OVERLAP_SECONDS = 300         # a trade that opens within 5 min of a live trade, same symbol + direction, is the same move
+
+
+def _parse_ts(s: str) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def annualised_sharpe(series: dict[str, float]) -> float:
+    """daily mean / daily sd × √252 over the series' dates (0.0 when undefined)."""
+    vals = [series[d] for d in sorted(series)]
+    n = len(vals)
+    if n < 2:
+        return 0.0
+    mean = sum(vals) / n
+    var = sum((v - mean) ** 2 for v in vals) / n
+    return 0.0 if var <= 0 else round(mean / math.sqrt(var) * math.sqrt(252), 4)
+
+
+def pnl_at_double_costs(rows: list[dict]) -> list[float]:
+    """each trade's P&L after a second helping of the house costs (3 bps × notional and $0.005 × shares,
+    both sides). costs change money, not decisions, so the same trades are re-priced."""
+    out = []
+    for r in rows:
+        try:
+            px, sz = float(r.get("entry_price") or 0), float(r.get("size") or 0)
+        except ValueError:
+            px, sz = 0.0, 0.0
+        extra = 2 * (SECOND_BOOK_EXTRA_BPS / 1e4 * px * sz) + 2 * SECOND_BOOK_EXTRA_PER_SHARE * sz
+        out.append(r["pnl"] - extra)
+    return out
+
+
+def overlap_share(rows: list[dict], base_rows: list[dict], seconds: int = SECOND_BOOK_OVERLAP_SECONDS) -> dict:
+    """share of `rows` that open within `seconds` of a base trade on the same symbol in the same
+    direction — a split or a re-entry of the live book's move, not a new strategy."""
+    by_key: dict[tuple, list[dt.datetime]] = defaultdict(list)
+    for b in base_rows:
+        ts = _parse_ts(b.get("entry_time", ""))
+        if ts:
+            by_key[(b.get("ticker"), b.get("direction"))].append(ts)
+    hits = 0
+    for r in rows:
+        ts = _parse_ts(r.get("entry_time", ""))
+        if not ts:
+            continue
+        if any(abs((ts - b).total_seconds()) <= seconds for b in by_key.get((r.get("ticker"), r.get("direction")), [])):
+            hits += 1
+    n = len(rows)
+    return {"overlapping": hits, "n": n, "share": round(hits / n, 4) if n else 0.0}
+
+
+def own_pnl_bootstrap(series: dict[str, float], n: int = 5000, seed: int = 0) -> dict:
+    """day bootstrap of the candidate's own total P&L (the edge claim): resample sessions with
+    replacement, quantiles of the resampled sum (PAIRED_QUANTILES) and P(sum ≤ 0). the gate reads the
+    lower quantile at the Šidák level for `cells_scanned` — this is where multiplicity is paid."""
+    vals = [series[d] for d in sorted(series)]
+    nd = len(vals)
+    if nd == 0:
+        return {"n_days": 0, "pnl": 0.0, "quantiles": [], "p_le_0": None}
+    rng = random.Random(seed)
+    samples = sorted(sum(vals[rng.randrange(nd)] for _ in range(nd)) for _ in range(n))
+
+    def q(p):
+        k = min(len(samples) - 1, max(0, int(round(p * (len(samples) - 1)))))
+        return round(samples[k], 2)
+
+    return {"n_days": nd, "pnl": round(sum(vals), 2), "quantiles": [[p, q(p)] for p in PAIRED_QUANTILES],
+            "p_le_0": round(sum(1 for v in samples if v <= 0) / n, 4)}
+
+
+def second_book_from_rows(rows: list[dict], base_rows: list[dict], session_list: list[str],
+                          start_year: str = SECOND_BOOK_START_YEAR, capital: float = 10000.0) -> dict:
+    """the second-book gate's inputs from trade rows (sweep tags or lab runs). `session_list` = every
+    session of the window; only dates >= start_year count for the gated numbers. the candidate's own
+    record, its P&L at 2× costs, per-year, the day bootstrap of its own P&L, its daily correlation with
+    the live book, the pooled book's Sharpe and drawdown against the live book's, and the overlap share."""
+    def yr(r):
+        return r.get("year") or str(r.get("date", ""))[:4]
+    cut = [r for r in rows if yr(r) >= start_year]
+    base_cut = [r for r in base_rows if yr(r) >= start_year]
+    days = [d for d in session_list if d[:4] >= start_year]
+    years = sorted({d[:4] for d in days}) or [y for y in YEARS if y >= start_year]
+    cand_s = daily_series(cut, days)
+    base_s = daily_series(base_cut, days)
+    pooled_s = {d: round(cand_s[d] + base_s[d], 2) for d in days}
+    by_year = {y: stats([r for r in cut if yr(r) == y]) for y in years}
+    pnl2x = pnl_at_double_costs(cut)
+    gw2, gl2 = sum(v for v in pnl2x if v > 0), -sum(v for v in pnl2x if v < 0)
+    pf2x = (gw2 / gl2) if gl2 > 0 else (PF_CAP if gw2 > 0 else 0.0)
+    months = max(1.0, len(days) / 21.0)
+    own = stats(cut)
+    return {
+        "start_year": start_year, "n_sessions": len(days), "capital": capital,
+        "own": own, "years": by_year,
+        "years_positive": sum(1 for y in years if by_year[y]["pnl"] > 0), "n_years": len(years),
+        "min_year_pnl": min((by_year[y]["pnl"] for y in years), default=0.0),
+        "trades_per_month": round(len(cut) / months, 2),
+        "pf_2x_costs": round(min(pf2x, PF_CAP), 3), "pnl_2x_costs": round(sum(pnl2x), 2),
+        "own_bootstrap": own_pnl_bootstrap(cand_s),
+        "daily_corr": pearson_corr(cand_s, base_s),
+        "live_sharpe": annualised_sharpe(base_s), "pooled_sharpe": annualised_sharpe(pooled_s),
+        "live_dd": drawdown_on_series(base_s), "pooled_dd": drawdown_on_series(pooled_s),
+        "overlap": overlap_share(cut, base_cut),
+        "ex_best_year": ex_best_year_pf(cut) if cut and all("year" in r for r in cut) else None,
+        "full_record": stats(rows),
+    }
+
+
+def second_book_metrics(tag: str, baseline_tag: str, data_dir: Path = DATA) -> dict:
+    rows = load_trades(tag, data_dir)
+    base_rows = load_trades(baseline_tag, data_dir)
+    out = second_book_from_rows(rows, base_rows, spy_session_list())
+    out["baseline_tag"] = baseline_tag
+    return out

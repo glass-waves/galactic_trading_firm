@@ -43,3 +43,12 @@ PF 0.97 at 2× costs there is no edge to pay for it. per the pre-declaration nei
 what this says about option D (the next lab round): the two "known" second-book ideas are gone; new books have to come
 from new mechanisms and instruments, and each will need its own correlation column and its own 2× cost line from the
 first screen, not at the reveal.
+
+## gate (added after the reveal, 2026-12-05 evening)
+
+the tests above are now the pipeline's `second-book` gate (`scripts/pipeline/gates.py second_book`,
+`metrics.second_book_from_rows`), and `LAB_REVEAL=1 python3 scripts/lab/judge.py --second-book SPEC --window holdout
+--cells-scanned 2` applies it to lab runs. re-judged with it: A fails own PF (0.75), 2× costs (0.58), years, trades (17),
+own-P&L bound (−187 at the 5 % quantile) and pooled Sharpe (1.81 < 1.94); B fails own PF (1.297), 2× costs (0.97),
+years (1 of 2), trades (50) and the own-P&L bound (−121; P(≤0) 0.24) while passing correlation, pooled Sharpe, pooled
+drawdown and overlap. same verdicts as the hand judge; the gate's wording is what the lane will print.

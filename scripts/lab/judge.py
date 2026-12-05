@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import lab  # noqa: E402
 import metrics as pm  # noqa: E402
+import gates  # noqa: E402
 from gates import sidak_alpha  # noqa: E402
 
 TESTS = {
@@ -132,6 +133,33 @@ def judge_r2(ref: str, base_ref: str, n_finalists: int) -> dict:
     return out
 
 
+def judge_second_book(ref: str, base_ref: str, window: str, cells_scanned: int) -> dict:
+    """the pipeline's second-book gate (gates.second_book over metrics.second_book_from_rows) applied to lab
+    runs on one window — the same thresholds the lane will use, so a round's verdict and the gate agree."""
+    start, end = lab.window_bounds(window)
+    lab.check_reveal(window, start, end)
+    name, rows, _ = rows_for(ref, start, end)
+    bname, base_rows, _ = rows_for(base_ref, start, end)
+    days = [d.isoformat() for d in lab.sessions(lab.ROOT / "data" / "bars_iex", start, end)]
+    # the lab window may start after 2023: gate everything inside it
+    sb = pm.second_book_from_rows(rows, base_rows, days, start_year=min("2023", days[0][:4]) if days else "2023")
+    sb["baseline_tag"] = bname
+    own = pm.stats(rows)
+    m = {"pf": own["pf"], "n": own["n"], "years": {}, "second_book": sb}
+    g = gates.second_book(m, baseline={"pf": pm.stats(base_rows)["pf"]}, cells_scanned=cells_scanned)
+    return {"ref": name, "base": bname, "window": window, "gate": g, "second_book": sb}
+
+
+def fmt_second_book(j: dict) -> str:
+    g, sb = j["gate"], j["second_book"]
+    lines = [f"## {j['ref']} vs {j['base']} — second-book gate on `{j['window']}`: **{'PASS' if g['pass'] else 'FAIL'}**",
+             f"own {sb['own']['pnl']:+.0f} / {sb['own']['n']} / PF {sb['own']['pf']:.2f} · 2× costs PF {sb['pf_2x_costs']:.2f} · "
+             f"corr {sb['daily_corr']:+.2f} · pooled Sharpe {sb['pooled_sharpe']:.2f} vs live {sb['live_sharpe']:.2f} · pooled dd {sb['pooled_dd']:+.0f} vs {sb['live_dd']:+.0f}", ""]
+    for c in g["checks"]:
+        lines.append(f"- {'ok  ' if c['ok'] else 'FAIL'} {c['name']} = {c['value']} ({c['threshold']})")
+    return "\n".join(lines)
+
+
 def fmt_r2(j: dict) -> str:
     lines = [f"### {j['name']}  [{j['kind']}]" + ("  (books pooled — dollars assume 2× capital)" if j["books"] > 1 else "")]
     lines.append("| window | P&L | n | PF | dd | worst day | by year | base P&L / n / PF / dd | paired diff · P(≤0) | book alone | corr |")
@@ -172,6 +200,18 @@ def fmt(j: dict) -> str:
 
 
 def main() -> None:
+    if "--second-book" in sys.argv:
+        ap = argparse.ArgumentParser(description="second-book gate on lab runs")
+        ap.add_argument("--second-book", action="store_true")
+        ap.add_argument("specs", nargs="+")
+        ap.add_argument("--baseline", default="research/lab/specs/base/row25.json")
+        ap.add_argument("--window", default="holdout")
+        ap.add_argument("--cells-scanned", type=int, default=1)
+        a = ap.parse_args()
+        for s in a.specs:
+            print(fmt_second_book(judge_second_book(s, a.baseline, a.window, a.cells_scanned)))
+            print()
+        return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("specs", nargs="+")
     ap.add_argument("--baseline", default="research/lab/specs/base/v18.json")

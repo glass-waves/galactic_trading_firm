@@ -4,7 +4,7 @@ evaluation gate → promotion proposal → human promotes (docs/plans/2026-09-26
 
   pipeline.py propose --name NAME --kind ticker --ticker T [--gate default-ticker] [--notes ...] [--source human]
   pipeline.py propose --name NAME --kind config --patch FILE.json [--patch FILE2.json] [--tickers A,B] [--allow-inert]
-                      [--gate volume-config|quality-config|stress-mode|additive-config|sizing-config|standalone-strategy] [--base ROW] [--notes ...]
+                      [--gate volume-config|quality-config|stress-mode|additive-config|sizing-config|standalone-strategy|second-book] [--base ROW] [--notes ...]
   pipeline.py list [--stage S]
   pipeline.py show NAME
   pipeline.py advance [--max-backtests N] [--dry-run]      # the nightly entry point
@@ -548,7 +548,7 @@ def baseline_for(base_id: int, tickers: list[str], prom: dict, gate_name: str | 
     the promoted short windows disabled, so the promoted row on QQQ is not a meaningful comparison).
     a candidate on the promoted row and its own tickers is judged against the same live baseline;
     every other gate's baseline is its base row swept on the candidate's own ticker set."""
-    if gate_name in ("additive-ticker", "standalone-strategy"):
+    if gate_name in ("additive-ticker", "standalone-strategy", "second-book"):
         return live_baseline(prom)
     if base_id == prom["id"] and sorted(tickers) == sorted(prom["config_blob"]["tickers"]):
         return live_baseline(prom)
@@ -702,7 +702,7 @@ def run_backtest(cand: dict, actor: str = "pipeline", budget: list[int] | None =
         baseline = metrics.full_metrics(baseline_tag)
     want_standalone = gate_name in gates.NEEDS_STANDALONE
     m = metrics.full_metrics(tag, tickers, baseline_tag=baseline_tag, want_standalone=want_standalone,
-                              want_marginal=gate_name in gates.NEEDS_MARGINAL)
+                              want_marginal=gate_name in gates.NEEDS_MARGINAL, want_second_book=gate_name in gates.NEEDS_SECOND_BOOK)
     g = gates.run_gate(gate_name, m, baseline, sweep_args_override=sweep_args_override,
                        cells_scanned=(report.provenance_of(cand) or {}).get("cells_scanned"))
     if mcheck and not mcheck["ok"]:
@@ -1061,7 +1061,7 @@ def run_regate(cand: dict, new_gate_raw: str, actor: str = "pipeline") -> str:
     sweep_args_override = prev.get("sweep_args_override")
     want_standalone = new_gate in gates.NEEDS_STANDALONE
     m = metrics.full_metrics(tag, tickers, baseline_tag=baseline_tag, want_standalone=want_standalone,
-                              want_marginal=new_gate in gates.NEEDS_MARGINAL)
+                              want_marginal=new_gate in gates.NEEDS_MARGINAL, want_second_book=new_gate in gates.NEEDS_SECOND_BOOK)
     g = gates.run_gate(new_gate, m, baseline, sweep_args_override=sweep_args_override,
                        cells_scanned=(report.provenance_of(cand) or {}).get("cells_scanned"))
     # the materialize-vs-patch check is carried forward unchanged: regate re-runs only the gate math
@@ -1428,7 +1428,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ticker")
     p.add_argument("--patch", action="append", help="patch json (repeatable; applied in order)")
     p.add_argument("--tickers", help="config kind: trade this set instead of the base's")
-    p.add_argument("--gate", default="default", help="default-ticker | volume-config | quality-config | stress-mode | additive-config | additive-ticker | sizing-config | standalone-strategy")
+    p.add_argument("--gate", default="default", help="default-ticker | volume-config | quality-config | stress-mode | additive-config | additive-ticker | sizing-config | standalone-strategy | second-book")
     p.add_argument("--base", type=int, help="config_versions row to build on (default: the promoted row)")
     p.add_argument("--notes")
     p.add_argument("--source", default="human", help="human | routine | scout | agent")
@@ -1459,7 +1459,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_rollback)
     p = sp.add_parser("regate", help="re-evaluate an existing backtest under a different gate (no new sweep)")
     p.add_argument("name")
-    p.add_argument("--gate", required=True, help="volume-config | quality-config | stress-mode | additive-config | additive-ticker | sizing-config | standalone-strategy | default-ticker")
+    p.add_argument("--gate", required=True, help="volume-config | quality-config | stress-mode | additive-config | additive-ticker | sizing-config | standalone-strategy | second-book | default-ticker")
     p.set_defaults(fn=cmd_regate)
     p = sp.add_parser("set-provenance", help="backfill/correct a candidate's _provenance meta (no regate, pass/fail unchanged)")
     p.add_argument("name")

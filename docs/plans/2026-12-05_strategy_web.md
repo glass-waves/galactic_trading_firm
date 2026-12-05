@@ -152,7 +152,7 @@ sessions only (60) and judge fills on what it has — I favour the latter for lo
 | option | what | cost | what it buys |
 |---|---|---|---|
 | A | **I1 + I2** (per-book warm-up, parity replay at the book's lookback), then the two pre-declared holdout runs of §3 at lookback 22 | ~1 day + lab time | tells us within a week whether either existing second-book candidate is real; fixes the qqq trial's parity for free |
-| B | **the second-book gate** (`gates.py`, `metrics.py` pooled series, `judge.py` round-3 tests) | ~1 day | makes every later lab round answer the portfolio question directly; needed before any book is promoted |
+| B ✅ 2026-12-05 | **the second-book gate** (`gates.py`, `metrics.py` pooled series, `judge.py` round-3 tests) | ~1 day | makes every later lab round answer the portfolio question directly; needed before any book is promoted |
 | C | **I3 + I4** (live books, capital ceiling, pipeline/autopromote book promotion + role-flip rollback) | ~1 week, live path | the ability to go live next to row 25 — worth building only once A or a new idea has something to promote |
 | D | a **second-book lab round** (index/ETF afternoon momentum, opening-range on indices, ETF VWAP reversion; 3–4 desks, each with its warm-up and a correlation column) | lab compute + agent time | the supply side; without it the web stays at row 25 + two fragile candidates |
 

@@ -88,6 +88,18 @@ entry_price ÷ 10,000 capital) ≤ the candidate's own effective cap × 1.02 —
 with a 2 % tolerance for whole-share rounding and fill-price-vs-sizing-price drift. a `_sweep_args`
 override therefore raises both the sweep's clamp and the gate's own cap check together, by design.
 
+`second-book` (2026-12-05, plan `docs/plans/2026-12-05_strategy_web.md` §4) is the gate for a strategy that will run
+as its own book next to the live one. everything is judged **from 2023 on** (2022 is reported, not gated) at house costs,
+against the live baseline (`live_<promoted row>`): own PF ≥ 1.3; own PF ≥ 1.0 after a *second* helping of costs (another
+3 bps + $0.005 per side, same trades re-priced); ≥ 3 of the 4 years positive and no year below −3 % of the book's
+capital; ≥ 100 trades (a statistical floor, never a target); the day bootstrap of its **own** P&L > 0 at the one-sided
+90 % level Šidák-adjusted for `cells_scanned` (this is where multiplicity is paid); daily correlation with the live book
+≤ 0.5; pooled (live + candidate) daily Sharpe not lower than the live book alone and pooled drawdown no more than 10 %
+deeper; ≤ 10 % of its trades opening within 5 min of a live trade in the same symbol and direction (a split or a
+re-entry is not a new strategy). `scripts/lab/judge.py --second-book SPEC --window holdout --cells-scanned N` applies
+the identical gate to lab runs, so a round's verdict and the lane's agree (round 3 checked: both cells fail the same
+checks). `standalone-strategy` below stays for history; new second books use `second-book`.
+
 `standalone-strategy` is for a candidate that is a second, unrelated strategy — its own book, its
 own tickers, often its own entry logic, not an addition to the live book's existing trades (e.g.
 candidate #48 `qqq-noise-pm-vol`: QQQ only, afternoons, long and short, with the promoted short

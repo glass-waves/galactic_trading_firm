@@ -104,6 +104,15 @@ STANDALONE_MAX_CORR = 0.30
 STANDALONE_DD_TOLERANCE = 1.25
 STANDALONE_ACTIVE_DAYS_FACTOR = 1.25
 STANDALONE_EX_BEST_YEAR_MIN_PF = 1.2
+# second-book gate (plan 2026-12-05 §4): a strategy that stands on its own from 2023 and improves the pooled book
+SECOND_BOOK_MIN_PF = 1.3              # own PF after house costs, 2023 →
+SECOND_BOOK_MIN_PF_2X = 1.0           # own PF after a second helping of costs
+SECOND_BOOK_MIN_YEARS_POSITIVE = 3    # of the 4 years 2023–2026
+SECOND_BOOK_YEAR_FLOOR_PCT = 0.03     # no year below −3 % of the book's capital
+SECOND_BOOK_MIN_TRADES = 100          # statistical floor from 2023, never a target
+SECOND_BOOK_MAX_CORR = 0.50           # daily P&L correlation with the live book
+SECOND_BOOK_DD_TOLERANCE = 1.10       # pooled drawdown no more than 10 % deeper than the live book's
+SECOND_BOOK_MAX_OVERLAP = 0.10        # share of trades that are a live trade's move (same symbol, direction, ±5 min)
 
 
 def check(name: str, value, threshold: str, ok: bool) -> dict:
@@ -390,6 +399,46 @@ def standalone_strategy(m: dict, baseline: dict | None = None, cells_scanned: in
     return _result("standalone-strategy", checks)
 
 
+def second_book(m: dict, baseline: dict | None = None, cells_scanned: int | None = None) -> dict:
+    """plan 2026-12-05 §4: a second strategy as its own book, judged from 2023 on at house costs. the
+    edge claim (its own day-bootstrapped P&L > 0) carries the Šidák correction for `cells_scanned`; the
+    portfolio checks (correlation with the live book, pooled Sharpe and drawdown vs the live book alone)
+    are observed values; 2022 is reported, not gated. needs metrics['second_book']
+    (metrics.second_book_metrics against the live baseline, forced by pipeline.baseline_for())."""
+    err = _need_baseline("second-book", baseline)
+    if err:
+        return err
+    sb = m.get("second_book")
+    if not sb:
+        return _result("second-book", [check("second_book", None, "second-book metrics required (metrics.second_book_metrics against the live baseline)", False)])
+    own, ob = sb["own"], sb["own_bootstrap"]
+    n_cells = max(1, int(cells_scanned or 1))
+    a = sidak_alpha(PAIRED_ALPHA, n_cells)
+    lvl, lo = _paired_quantile({"pnl_quantiles": ob.get("quantiles")}, a)
+    floor = -SECOND_BOOK_YEAR_FLOOR_PCT * sb["capital"]
+    dd_floor = sb["live_dd"] * SECOND_BOOK_DD_TOLERANCE
+    y0 = sb["start_year"]
+    # 3 of the 4 years 2023–2026 on a full sweep; a shorter window (the lab's holdout) may lose one year at most
+    need_years = SECOND_BOOK_MIN_YEARS_POSITIVE if sb["n_years"] >= 4 else max(1, sb["n_years"] - 1)
+    checks = [
+        check("own_pf_from_2023", own["pf"], f">= {SECOND_BOOK_MIN_PF} ({y0} →, house costs; 5y record {m.get('pf')})", own["pf"] >= SECOND_BOOK_MIN_PF),
+        check("own_pf_2x_costs", sb["pf_2x_costs"], f">= {SECOND_BOOK_MIN_PF_2X} (another 3 bps + $0.005 per side; P&L {sb['pnl_2x_costs']:+.0f})", sb["pf_2x_costs"] >= SECOND_BOOK_MIN_PF_2X),
+        check("years_positive_from_2023", sb["years_positive"], f">= {need_years} of {sb['n_years']}", sb["years_positive"] >= need_years),
+        check("worst_year_from_2023", sb["min_year_pnl"], f">= {floor:+.0f} ({SECOND_BOOK_YEAR_FLOOR_PCT:.0%} of {sb['capital']:.0f})", sb["min_year_pnl"] >= floor),
+        check("trades_from_2023", own["n"], f">= {SECOND_BOOK_MIN_TRADES} (statistical floor; {sb['trades_per_month']} trades/month)", own["n"] >= SECOND_BOOK_MIN_TRADES),
+        check("own_pnl_lower_bound", lo, f"> 0 at the {lvl:.2%} quantile of the day bootstrap (one-sided 90 %, Šidák for {n_cells} cell{'s' if n_cells > 1 else ''}; P(≤0) {ob.get('p_le_0')})", lo > 0),
+        check("daily_corr_with_live", sb["daily_corr"], f"<= {SECOND_BOOK_MAX_CORR} (vs {sb.get('baseline_tag', 'live')})", sb["daily_corr"] <= SECOND_BOOK_MAX_CORR),
+        check("pooled_sharpe_not_lower", sb["pooled_sharpe"], f">= live {sb['live_sharpe']} (daily, annualised, {y0} →)", sb["pooled_sharpe"] >= sb["live_sharpe"]),
+        check("pooled_max_dd", sb["pooled_dd"], f">= {dd_floor:+.0f} (live {sb['live_dd']:+.0f} x {SECOND_BOOK_DD_TOLERANCE:g})", sb["pooled_dd"] >= dd_floor),
+        check("overlap_with_live", sb["overlap"]["share"], f"<= {SECOND_BOOK_MAX_OVERLAP} ({sb['overlap']['overlapping']} of {sb['overlap']['n']} open within 5 min of a live trade, same symbol + direction)", sb["overlap"]["share"] <= SECOND_BOOK_MAX_OVERLAP),
+        check("record_2022_info", (m.get("years") or {}).get("2022", {}).get("pnl"), "info only: 2022 is reported, not gated", True),
+    ]
+    exb = sb.get("ex_best_year")
+    if exb:
+        checks.append(check("ex_best_year_info", exb["pf"], f"info only: PF excluding {exb.get('excluded_year')} ({exb.get('excluded_year_pnl'):+.0f})", True))
+    return _result("second-book", checks)
+
+
 def effective_max_position_pct(sweep_args_override: str | None, default: float = STANDARD_MAX_POSITION_PCT) -> float:
     """the candidate's own sizing cap: the value its _sweep_args passed to --max-position-pct (the
     flag the gate sweep actually ran with — see docs/pipeline.md's _sweep_args section and
@@ -464,11 +513,13 @@ GATES = {
     "sizing-config": sizing_config,
     "additive-ticker": additive_ticker,
     "standalone-strategy": standalone_strategy,
+    "second-book": second_book,
 }
 ALIASES = {"default-config": "volume-config"}  # "default" itself is resolved by kind in resolve()
-NEEDS_BASELINE = {"volume-config", "quality-config", "stress-mode", "additive-config", "sizing-config", "additive-ticker", "standalone-strategy"}
+NEEDS_BASELINE = {"volume-config", "quality-config", "stress-mode", "additive-config", "sizing-config", "additive-ticker", "standalone-strategy", "second-book"}
 NEEDS_MARGINAL = {"additive-config", "sizing-config", "additive-ticker"}
 NEEDS_STANDALONE = {"standalone-strategy"}
+NEEDS_SECOND_BOOK = {"second-book"}
 
 
 def resolve(name: str, kind: str) -> str:
