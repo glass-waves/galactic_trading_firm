@@ -21,12 +21,13 @@ use chrono::{DateTime, Duration, NaiveDate, Utc};
 use tracing::{debug, error, info, warn};
 use types::action::ExitReason;
 use types::config::StrategyConfig;
-use types::market::MarketState;
+use types::market::{Candle, MarketState, Timescale};
 use types::tick_result::{TickEvent, TickResult};
 
 use crate::broker::{Broker, BrokerError, BrokerPosition, OrderFill, OrderState, OrphanClose, SimulatedBroker};
 use crate::config_watcher::try_build_engine;
 use crate::live_session::{LiveSession, TradeWithScores};
+use crate::market_state::MarketStateBuilder;
 use crate::notify::{notify_critical, notify_trade, notify_warning};
 use crate::session_clock::{eastern_date, is_regular_hours};
 use types::scoring::TimescaleScores;
@@ -505,6 +506,9 @@ pub struct Book {
     /// config waiting for in-position tickers to go flat.
     pending: Option<(i64, StrategyConfig)>,
     sessions: HashMap<String, LiveSession>,
+    /// this book's own candle windows + session VWAP per ticker (since 2026-12-05; before, one builder per
+    /// symbol was shared by every book, so one book's warm-up length leaked into the others' indicators).
+    builders: HashMap<String, MarketStateBuilder>,
     /// sorted hosted tickers (peer universe for the cross context).
     ticker_list: Vec<String>,
     broker: Box<dyn Broker>,
@@ -581,12 +585,14 @@ impl Book {
         if sessions.is_empty() {
             return Err(BookError::NoEngines(spec.name.clone()));
         }
+        let builders = sessions.keys().map(|t| (t.clone(), MarketStateBuilder::new(200))).collect();
         let mut book = Self {
             spec,
             config,
             config_id,
             pending: None,
             sessions,
+            builders,
             ticker_list: Vec::new(),
             broker,
             broker_mode,
@@ -605,6 +611,36 @@ impl Book {
         };
         book.refresh_ticker_list();
         Ok(book)
+    }
+
+    /// this book's warm-up in calendar days (`session.warmup_days`, default 8).
+    pub fn warmup_days(&self) -> u32 {
+        self.config.session.warmup_days.unwrap_or(DEFAULT_WARMUP_DAYS)
+    }
+
+    /// seed this book's own candle windows for `ticker` with the part of `history` inside its warm-up
+    /// (eastern dates ≥ `reference` − warmup_days). the runtime fetches the longest warm-up any book
+    /// asked for and every book takes only its own slice, so a 22-day book next to row 25 never
+    /// changes what row 25's engines see. returns the number of bars seeded.
+    pub fn seed_warmup(&mut self, ticker: &str, history: &[Candle], reference: NaiveDate) -> usize {
+        let days = i64::from(self.warmup_days());
+        let Some(b) = self.builders.get_mut(ticker) else { return 0 };
+        let cutoff = reference - Duration::days(days);
+        let slice: Vec<Candle> = history.iter().filter(|c| eastern_date(c.timestamp) >= cutoff).cloned().collect();
+        let n = slice.len();
+        b.seed(slice);
+        n
+    }
+
+    /// candles held per timescale for `ticker` (warm-up diagnostics).
+    pub fn window_sizes(&self, ticker: &str) -> Vec<(Timescale, usize)> {
+        self.builders.get(ticker).map(|b| b.window_sizes()).unwrap_or_default()
+    }
+
+    /// this book's MarketState for a new 1-minute bar (bid/ask = close ∓ half-spread); `None` when the
+    /// book does not trade `ticker`. the caller sets `cross` and then calls `on_bar`.
+    pub fn build_market(&mut self, ticker: &str, candle: Candle, bid: f64, ask: f64) -> Option<MarketState> {
+        self.builders.get_mut(ticker).map(|b| b.on_bar(candle, bid, ask))
     }
 
     fn refresh_ticker_list(&mut self) {
@@ -1493,6 +1529,7 @@ impl Book {
         if !pending_cfg.tickers.iter().any(|t| t == ticker) {
             info!(book = %self.spec.name, ticker, version_id = pending_id, "ticker not in new config, dropping session");
             self.sessions.remove(ticker);
+            self.builders.remove(ticker);
             self.refresh_ticker_list();
             return Some(true);
         }
@@ -1899,6 +1936,38 @@ mod tests {
         assert_eq!(kept.iter().map(|p| p.spec.name.as_str()).collect::<Vec<_>>(), vec!["primary", "s2"]);
         assert_eq!(skipped[0].0.spec.name, "s1");
         assert!(skipped[0].1.contains("MAX_SYMBOLS"));
+    }
+
+    #[test]
+    fn warmup_slice_is_per_book_not_per_symbol() {
+        // two books on the same symbol, 8 and 20 warm-up days: fed the same 20-day history, each keeps
+        // only its own slice, so one book's warm-up never changes the other's indicator state
+        use chrono::{Datelike, TimeZone};
+        let mut long_cfg = test_config(&["SPY"]);
+        long_cfg.session.warmup_days = Some(20);
+        let mut short = Book::new_shadow(BookPlan::new(spec("shadow:short", BookRole::Shadow, None), 10, test_config(&["SPY"])), 10_000.0, replay_sink(), 0.0, Utc::now()).unwrap();
+        let mut long = Book::new_shadow(BookPlan::new(spec("shadow:long", BookRole::Shadow, None), 11, long_cfg), 10_000.0, replay_sink(), 0.0, Utc::now()).unwrap();
+        assert_eq!((short.warmup_days(), long.warmup_days()), (8, 20));
+        // 20 weekdays of half-hourly RTH bars ending the day before `reference`
+        let reference = NaiveDate::from_ymd_opt(2026, 12, 5).unwrap();
+        let mut history = Vec::new();
+        let mut d = reference - Duration::days(28);
+        while d < reference {
+            if d.weekday().num_days_from_monday() < 5 {
+                for k in 0..13u32 {
+                    let ts = Utc.with_ymd_and_hms(d.year(), d.month(), d.day(), 14 + (30 + 30 * k) / 60, (30 + 30 * k) % 60, 0).unwrap();
+                    history.push(Candle { timestamp: ts, open: 100.0, high: 101.0, low: 99.0, close: 100.5, volume: 1000.0 });
+                }
+            }
+            d += Duration::days(1);
+        }
+        let n_short = short.seed_warmup("SPY", &history, reference);
+        let n_long = long.seed_warmup("SPY", &history, reference);
+        assert!(n_short < n_long, "short {n_short} long {n_long}");
+        assert!(n_short > 0);
+        let hourly = |b: &Book| b.window_sizes("SPY").into_iter().find(|(ts, _)| *ts == Timescale::OneHour).map(|(_, n)| n).unwrap_or(0);
+        assert!(hourly(&short) < hourly(&long), "hourly windows short {} long {}", hourly(&short), hourly(&long));
+        assert_eq!(short.seed_warmup("QQQ", &history, reference), 0, "a symbol the book does not trade seeds nothing");
     }
 
     #[test]

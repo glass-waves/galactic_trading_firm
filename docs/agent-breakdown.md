@@ -280,6 +280,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-05 — per-book warm-up (each book owns its candle windows and seeds its own `warmup_days` slice; `MarketStateBuilder` moved from the runtime into `Book`); parity replays (`replay_book.sh`, `replay_trades_for`) use the book's warm-up. plan: `docs/plans/2026-12-05_strategy_web.md` (option A).
 - 2026-12-04 — notifications: trade-level pushes for primary fills; everything else logged only, except critical (`NOTIFY_PUSH_LEVELS`); abnormal moves demoted to info.
 - 2026-12-01 (later) — agent-driven promotion approved and implemented (`scripts/pipeline/autopromote.py`, `pipeline.py rollback`); §1, §2.2, §5, §7 updated; the eod-review `update_config.sh` authority retired.
 - 2026-12-01 (later) — secrets moved out of the repo to `~/.config/galactic_trading_firm/env` (`GTF_ENV_FILE`; `.env` fallback for un-migrated clones); units, scripts, rust and python all resolve it the same way.

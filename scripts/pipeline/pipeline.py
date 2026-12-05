@@ -291,9 +291,10 @@ def last_event(cand: dict, event_name: str) -> dict | None:
 
 # ------------------------------------------------------------------ subprocess helpers
 
-def run_backtest_day(date: str, extra: list[str], sizing: bool, capital: float = 10000.0) -> tuple[list[str], str, str]:
-    """one `backtest --date` run on the IEX cache; returns (trade rows, stdout, stderr)."""
-    cmd = [str(BACKTEST_BIN), "--date", date, "--lookback-days", "8", "--capital", f"{capital:g}", *COST_ARGS,
+def run_backtest_day(date: str, extra: list[str], sizing: bool, capital: float = 10000.0, lookback: int = 8) -> tuple[list[str], str, str]:
+    """one `backtest --date` run on the IEX cache; returns (trade rows, stdout, stderr). `lookback` = the
+    config's warm-up (session.warmup_days, default 8) so a parity twin warms like the live book does."""
+    cmd = [str(BACKTEST_BIN), "--date", date, "--lookback-days", str(int(lookback)), "--capital", f"{capital:g}", *COST_ARGS,
            "--output-trades-csv", "--bars-dir", str(BARS_DIR), *CROSS_ARGS, *(SIZING_ARGS if sizing else []), *extra]
     r = subprocess.run(cmd, env=db.subprocess_env(), capture_output=True, text=True, cwd=str(ROOT))
     if r.returncode != 0:
@@ -841,11 +842,21 @@ def replay_trades_for(cand: dict, st: dict, prom: dict) -> list[dict]:
         if not f.exists() and not cache.exists():
             cfg = st["session_configs"].get(d) or (cand.get("materialized_config_id") if cand["kind"] == "config" else prom["id"])
             extra = ["--config-id", str(cfg)] + (["--tickers", ",".join(tickers)] if cand["kind"] == "ticker" else [])
-            _, stdout, _ = run_backtest_day(d, extra, sizing=False, capital=capital)
+            _, stdout, _ = run_backtest_day(d, extra, sizing=False, capital=capital, lookback=warmup_days_of(int(cfg)))
             cache.write_text(stdout)
         src = f if f.exists() else cache
         out.extend(parse_trade_rows(src.read_text()))
     return out
+
+
+def warmup_days_of(config_version_id: int) -> int:
+    """the config's `session.warmup_days` (default 8) — the replay lookback that matches the live book."""
+    try:
+        blob = materialize.load_blob(config_version_id)
+    except STEP_ERRORS:
+        return 8
+    v = ((blob.get("session") or {}).get("warmup_days"))
+    return int(v) if isinstance(v, (int, float)) and v > 0 else 8
 
 
 def primary_pnl_on(dates: list[str]) -> float | None:

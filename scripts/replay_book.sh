@@ -25,14 +25,18 @@ if [[ "$ENABLED" != "t" && "${REPLAY_BOOK_FORCE:-0}" != "1" ]]; then
 fi
 CAPITAL="${CAP:-${INITIAL_CAPITAL:-10000}}"
 PROMOTED="$(Q "SELECT max(id) FROM config_versions WHERE status='promoted'")"
+# warm-up = the book's own (session.warmup_days, default 8) — since 2026-12-05 the trader warms each book
+# with its own slice, so the parity twin must use the same length (a 22-day book replayed at 8 is a different object)
+LOOKBACK="$(Q "SELECT COALESCE((config_blob->'session'->>'warmup_days')::int, 8) FROM config_versions WHERE id = ${CFG:-$PROMOTED}")"
+LOOKBACK="${LOOKBACK:-8}"
 
-ARGS=(--date "$D" --lookback-days 8 --capital "$CAPITAL" --slippage-bps 3.0 --half-spread 0.005
+ARGS=(--date "$D" --lookback-days "$LOOKBACK" --capital "$CAPITAL" --slippage-bps 3.0 --half-spread 0.005
       --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1)
 [[ -n "$CFG" ]] && ARGS+=(--config-id "$CFG")
 [[ -n "$TICKERS" ]] && ARGS+=(--tickers "$TICKERS")
 
 OUT="${LIVE_DIR:-data/live}/$D"; mkdir -p "$OUT"; F="$OUT/replay_$BOOK.csv"   # LIVE_DIR: test override
-echo "replay_book: $BOOK $D config=${CFG:-promoted:$PROMOTED} tickers=${TICKERS:-config} capital=$CAPITAL -> $F" >&2
+echo "replay_book: $BOOK $D config=${CFG:-promoted:$PROMOTED} tickers=${TICKERS:-config} capital=$CAPITAL lookback=$LOOKBACK -> $F" >&2
 echo "replay_book: ./target/release/backtest ${ARGS[*]}" >&2
 if ./target/release/backtest "${ARGS[@]}" > "$F.tmp" 2> "$F.err"; then
     mv "$F.tmp" "$F"; rm -f "$F.err"

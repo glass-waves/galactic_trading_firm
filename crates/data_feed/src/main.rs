@@ -37,7 +37,6 @@ use data_feed::broker::{AlpacaBroker, Broker, SimulatedBroker};
 use data_feed::config_loader::{load_config, load_config_by_id};
 use data_feed::config_watcher::ConfigWatcher;
 use data_feed::cross_tracker::CrossTracker;
-use data_feed::market_state::MarketStateBuilder;
 use data_feed::market_calendar::{self, CalendarDay, SessionDay};
 use data_feed::notify::{notify_blocking, notify_critical, notify_warning};
 use data_feed::replay_feed::{load_replay_bars, write_replay_trades};
@@ -72,8 +71,6 @@ enum Mode {
 struct Runtime {
     /// index + peer session state for `MarketState.cross` (same definition as the replay).
     cross: CrossTracker,
-    /// candle windows + session VWAP per hosted ticker, shared by every book.
-    state_builders: HashMap<String, MarketStateBuilder>,
     last_bar_at: HashMap<String, DateTime<Utc>>,
     last_prices: HashMap<String, f64>,
     feed_stale: HashMap<String, bool>,
@@ -115,21 +112,6 @@ impl Runtime {
             last_bar_at: self.last_bar_at.get(ticker).copied(),
             last_price: self.last_prices.get(ticker).copied(),
             feed_stale: self.feed_stale.get(ticker).copied().unwrap_or(false),
-        }
-    }
-
-    /// drop shared builders for tickers no book trades any more (after a config swap
-    /// removed the ticker from its last book). the cross tracker keeps its own state.
-    fn prune_unhosted_builders(&mut self) {
-        let stale: Vec<String> = self
-            .state_builders
-            .keys()
-            .filter(|t| !self.is_hosted(t))
-            .cloned()
-            .collect();
-        for t in stale {
-            info!(ticker = %t, "no book trades this ticker any more, dropping its candle windows");
-            self.state_builders.remove(&t);
         }
     }
 
@@ -530,7 +512,6 @@ async fn main() {
     let (bar_tx, mut bar_rx) = mpsc::channel::<BarEvent>(1000);
     let mut rt = Runtime {
         cross: CrossTracker::new(CROSS_INDEX_SYMBOL),
-        state_builders: HashMap::new(),
         last_bar_at: HashMap::new(),
         last_prices: HashMap::new(),
         feed_stale: HashMap::new(),
@@ -540,9 +521,6 @@ async fn main() {
         books,
     };
     let tickers: Vec<String> = rt.hosted_tickers();
-    for t in &tickers {
-        rt.state_builders.insert(t.clone(), MarketStateBuilder::new(200));
-    }
     let mut stream_symbols = tickers.clone();
     stream_symbols.push(CROSS_INDEX_SYMBOL.to_string());
     info!(symbols = ?stream_symbols, "subscription set (union of books' tickers + index)");
@@ -603,13 +581,17 @@ async fn main() {
                     Ok(candles) => {
                         let count = candles.len();
                         rt.cross.seed(ticker, &candles);
-                        if let Some(builder) = rt.state_builders.get_mut(ticker) {
-                            builder.seed(candles);
+                        // per-book warm-up: each book seeds its own windows with its own slice
+                        let today = eastern_date(Utc::now());
+                        for book in rt.books.iter_mut().filter(|b| b.trades(ticker)) {
+                            let n = book.seed_warmup(ticker, &candles, today);
                             info!(
+                                book = %book.name(),
                                 ticker = %ticker,
-                                days,
-                                one_minute_bars = count,
-                                windows = ?builder.window_sizes(),
+                                days = book.warmup_days(),
+                                fetched_days = days,
+                                one_minute_bars = n,
+                                windows = ?book.window_sizes(ticker),
                                 "warmup complete"
                             );
                         }
@@ -696,10 +678,13 @@ async fn main() {
             };
             for (sym, candles) in &bars.warmup {
                 rt.cross.seed(sym, candles);
-                if let Some(builder) = rt.state_builders.get_mut(sym) {
-                    builder.seed(candles.clone());
-                    info!(ticker = %sym, days = warmup.days_for(sym), one_minute_bars = candles.len(), windows = ?builder.window_sizes(), "replay warmup complete");
-                } else {
+                let mut seeded = false;
+                for book in rt.books.iter_mut().filter(|b| b.trades(sym)) {
+                    let n = book.seed_warmup(sym, candles, date);
+                    info!(book = %book.name(), ticker = %sym, days = book.warmup_days(), fetched_days = warmup.days_for(sym), one_minute_bars = n, windows = ?book.window_sizes(sym), "replay warmup complete");
+                    seeded = true;
+                }
+                if !seeded {
                     info!(symbol = %sym, days = warmup.days_for(sym), one_minute_bars = candles.len(), "replay: cross-context symbol seeded");
                 }
             }
@@ -813,43 +798,24 @@ async fn main() {
                 #[cfg(feature = "tui")]
                 let candle_for_tui = bar_event.candle.clone();
 
-                // build market state from the candle — once per ticker, shared by every book
-                let market = match rt.state_builders.get_mut(&ticker) {
-                    Some(builder) => {
-                        let bid = bar_event.candle.close - 0.01;
-                        let ask = bar_event.candle.close + 0.01;
-                        builder.on_bar(bar_event.candle, bid, ask)
-                    }
-                    None => {
-                        debug!(ticker = %ticker, "no state builder for ticker (not traded), skipping");
-                        continue;
-                    }
-                };
                 let shared = rt.shared_for(&ticker);
+                let bid = bar_event.candle.close - 0.01;
+                let ask = bar_event.candle.close + 0.01;
 
-                // fan out to every book that trades the ticker; peers = that book's tickers
+                // fan out to every book that trades the ticker: each book builds its own market state
+                // from its own candle windows (per-book warm-up); peers = that book's tickers
                 let targets: Vec<usize> = rt.books.iter().enumerate().filter(|(_, b)| b.trades(&ticker)).map(|(i, _)| i).collect();
-                let mut market = Some(market);
-                let mut any_dropped = false;
                 #[cfg(feature = "tui")]
                 let mut primary_outcome = None;
-                for (k, i) in targets.iter().enumerate() {
-                    let mut m = if k + 1 == targets.len() {
-                        market.take().expect("market consumed once")
-                    } else {
-                        market.as_ref().expect("market present").clone()
-                    };
+                for i in &targets {
+                    let Some(mut m) = rt.books[*i].build_market(&ticker, bar_event.candle.clone(), bid, ask) else { continue };
                     m.cross = rt.cross.context_for(&ticker, rt.books[*i].tickers(), bar_ts);
-                    if let Some(outcome) = rt.books[*i].on_bar(&ticker, m, &shared).await {
-                        any_dropped |= !outcome.dropped.is_empty();
-                        #[cfg(feature = "tui")]
-                        if rt.books[*i].is_primary() {
-                            primary_outcome = Some(outcome);
-                        }
+                    #[cfg_attr(not(feature = "tui"), allow(unused_variables))]
+                    let outcome = rt.books[*i].on_bar(&ticker, m, &shared).await;
+                    #[cfg(feature = "tui")]
+                    if rt.books[*i].is_primary() {
+                        primary_outcome = outcome;
                     }
-                }
-                if any_dropped {
-                    rt.prune_unhosted_builders();
                 }
 
                 // update TUI dashboard state (primary book only)
@@ -991,7 +957,6 @@ async fn main() {
                 // missed-close safety net: a halted/silent ticker gets no bars, so the
                 // engine never sees the force_exit_by tick. close it from the clock instead —
                 // per book, each with its own force_exit_by.
-                let mut any_dropped = false;
                 {
                     let Runtime { books, last_prices, .. } = &mut rt;
                     for book in books.iter_mut() {
@@ -1000,14 +965,11 @@ async fn main() {
                                 warn!(book = %book.name(), "positions still open past force_exit_by — flattening from the clock");
                                 book.flatten_all(ExitReason::SessionClose, last_prices, now).await;
                                 if book.has_pending() {
-                                    any_dropped |= !book.apply_pending_where_flat().await.is_empty();
+                                    book.apply_pending_where_flat().await;
                                 }
                             }
                         }
                     }
-                }
-                if any_dropped {
-                    rt.prune_unhosted_builders();
                 }
 
                 rt.persist_all().await;
@@ -1021,15 +983,11 @@ async fn main() {
                         if !clamped.is_empty() {
                             warn!(version_id, changes = ?clamped, "early close: new config's session times clamped");
                         }
-                        let mut any_dropped = false;
                         for book in rt.books.iter_mut().filter(|b| b.follows_promoted()) {
                             book.set_pending(version_id, new_config.clone()).await;
-                            any_dropped |= !book.apply_pending_where_flat().await.is_empty();
+                            book.apply_pending_where_flat().await;
                         }
                         config_watcher.acknowledge(version_id);
-                        if any_dropped {
-                            rt.prune_unhosted_builders();
-                        }
 
                         #[cfg(feature = "tui")]
                         {
