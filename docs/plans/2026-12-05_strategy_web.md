@@ -154,7 +154,7 @@ sessions only (60) and judge fills on what it has — I favour the latter for lo
 | A | **I1 + I2** (per-book warm-up, parity replay at the book's lookback), then the two pre-declared holdout runs of §3 at lookback 22 | ~1 day + lab time | tells us within a week whether either existing second-book candidate is real; fixes the qqq trial's parity for free |
 | B ✅ 2026-12-05 | **the second-book gate** (`gates.py`, `metrics.py` pooled series, `judge.py` round-3 tests) | ~1 day | makes every later lab round answer the portfolio question directly; needed before any book is promoted |
 | C | **I3 + I4** (live books, capital ceiling, pipeline/autopromote book promotion + role-flip rollback) | ~1 week, live path | the ability to go live next to row 25 — worth building only once A or a new idea has something to promote |
-| D | a **second-book lab round** (index/ETF afternoon momentum, opening-range on indices, ETF VWAP reversion; 3–4 desks, each with its warm-up and a correlation column) | lab compute + agent time | the supply side; without it the web stays at row 25 + two fragile candidates |
+| D ✅ 2026-12-05 (`research/round4/REPORT.md`: 96 cells, no pass; PEAD gap>+3 % hold-10 the one real record, forward evidence only) | a **second-book lab round** (index/ETF afternoon momentum, opening-range on indices, ETF VWAP reversion; 3–4 desks, each with its warm-up and a correlation column) | lab compute + agent time | the supply side; without it the web stays at row 25 + two fragile candidates |
 
 recommended order: **A → B → D → C**. A and B are cheap and make the next decisions honest; D is where the edge has to
 come from; C is a week of live-path work that only pays once something clears B. if you want C earlier so the trader
