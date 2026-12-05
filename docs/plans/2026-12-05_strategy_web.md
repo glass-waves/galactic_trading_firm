@@ -88,6 +88,8 @@ strategy in the lab on the holdout at lookback 22, which round 1 never did.
 both reopened candidates are fragile (one big day; PF 1.5 on a thin band). they are the first two cells of §4's queue,
 not a reason to build I3 yet.
 
+**outcome 2026-12-05 (`research/lab/ROUND3.md`):** both failed their pre-declared holdout tests at lookback 22 — the afternoon long −42 / 17 / PF 0.75; the QQQ band +89 / 50 / PF 1.30 but PF 0.97 at 2× costs and two of three half-years negative (corr −0.04, pooled Sharpe 2.05 vs 1.94: the right shape, no edge). both closed; the QQQ shadow keeps running as a forward observation. row 25 re-read on the holdout: +899 / 111 / PF 2.00, unchanged by the position cap.
+
 ## 4. finding, tuning, gating, shadowing and going live — as separate books
 
 **idea sources** (what exists): `docs/edge_catalog.md` + the pretest grid (stage 0, 19 cells; the Sunday ideate check-in

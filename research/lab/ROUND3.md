@@ -25,3 +25,21 @@ re-read on the same window for the correlation and pooled columns — it was rev
 
 a cell that passes 1–6 is proposed to the pipeline as a `standalone-strategy` candidate with `--cells-scanned 2`
 (this round) and hosted as a shadow at its own warm-up; a fail closes it (no re-parameterisation after this look).
+
+## results (revealed 2026-12-05 13:25–13:28 PT, binary of commit 81bd422 — replays enforce `max_concurrent_positions`)
+
+| cell | holdout 2025-07-01 → 2026-10-30 (337 sessions) | 2× costs | halves 25h2 / 26h1 / 26h2 | corr row25 | pooled Sharpe (base 1.94) · maxdd (base −133) | verdict |
+|---|---|---|---|---|---|---|
+| base `row25` (re-read) | +899 / 111 / PF 2.00, dd −133, sign-flip p 0.011 | — | — | — | — | unchanged from round 2 (the position cap removed nothing on the holdout) |
+| A afternoon long, 4 names, lb 22 | **−42 / 17 / PF 0.75**, 8 winners, 1.1 trades/month | PF 0.58 | −2 (1) / +40 (12) / −79 (4) | 0.00 | 1.81 · −138 | **FAIL** tests 1–5 (and only 17 trades against the ≈ 45 expected: the 22-day band fires a third as often on the holdout as on train) — closed |
+| B QQQ noise band, row 23, lb 22 | **+89 / 50 / PF 1.30** (1.297), 23 winners, 3.1 trades/month | **PF 0.97** (−11) | −9 (9) / +100 (28) / −2 (13) | −0.04 | **2.05 · −143** | **FAIL** tests 1, 2, 3, 4; passes 5 and 6 — closed as a lab candidate; the live shadow (30-day warm-up, now with a like-for-like parity twin) keeps running as a free forward observation |
+
+reading: both candidates are what their train records hinted — thin, carried by one half-year (B: 2026h1 = +100 of +89),
+and B does not survive a second helping of costs. B is the better-looking failure: uncorrelated with row 25 and it
+*raises* the pooled Sharpe, which is exactly the portfolio property the plan wants — but at PF 1.30 on 50 trades and
+PF 0.97 at 2× costs there is no edge to pay for it. per the pre-declaration neither is re-parameterised. round 3 adds
+2 cells to the programme's count. nothing goes to the pipeline.
+
+what this says about option D (the next lab round): the two "known" second-book ideas are gone; new books have to come
+from new mechanisms and instruments, and each will need its own correlation column and its own 2× cost line from the
+first screen, not at the reveal.
