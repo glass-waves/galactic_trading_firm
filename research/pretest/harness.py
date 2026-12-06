@@ -60,7 +60,10 @@ class Bars:
 
 
 def load_minute(sym):
-    src, cache = f"{ROOT}/data/bars_iex/{sym}.csv", f"{HERE}/cache/{sym}.npz"
+    # "SYM@sip" reads the consolidated (SIP) 1m cache data/bars/SYM.csv instead of the IEX one (round 5, R5-3):
+    # same grid, same cache dir, suffixed file. Bars.sym keeps the "@sip" so a rule can tell the two apart.
+    base, src_dir = (sym[:-4], "bars") if sym.endswith("@sip") else (sym, "bars_iex")
+    src, cache = f"{ROOT}/data/{src_dir}/{base}.csv", f"{HERE}/cache/{sym.replace('@', '_')}.npz"
     if os.path.exists(cache) and os.path.getmtime(cache) >= os.path.getmtime(src):
         z = np.load(cache)
         return Bars(sym, [dt.date.fromordinal(int(x)) for x in z["dates"]], z["grid"])

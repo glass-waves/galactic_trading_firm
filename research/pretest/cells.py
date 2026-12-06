@@ -1140,3 +1140,21 @@ CELLS.append(
      "verdict_fn": r4_bar(100), "verdict": cell_verdict,
      "extra": pooled_control([(f"stress long vs random-session 11:00 long, {FOUR}", FOUR.split("+"), stress_long, {"thr": -0.015}, any_day_11_to_close),
                               ("stress long vs random-session 11:00 long, SPY", ["SPY"], stress_long, {"thr": -0.015}, any_day_11_to_close)])})
+
+
+# ------------------------------------------------------------- 25. R5-3: stocks-in-play ORB on SIP bars + SIP relative volume
+# (round 5: c22's gate was measured on IEX volume, 1-3 % of the tape, with half the minutes missing on thin names.)
+SIP10 = "AAPL@sip+AMD@sip+AMZN@sip+AVGO@sip+GOOGL@sip+META@sip+MSFT@sip+NFLX@sip+NVDA@sip+TSLA@sip"
+IEX10 = "AAPL+AMD+AMZN+AVGO+META+MSFT+NFLX+NVDA+TSLA"      # the same names on IEX bars (GOOGL has no IEX cache)
+
+CELLS.append(
+    {"id": "c25_orb_in_play_sip", "anomaly": "R5-3 — stocks-in-play 5-min ORB with SIP bars and SIP relative volume (corrected configuration of c22)",
+     "instruments": [SIP10, IEX10],
+     "kill_text": "r4 bar on the primary point (SIP, rvol >= 2, exit at the close, 10 names): net bps > +5, PF > 1.3, >= 3/4 traded "
+                  "years positive and positive from 2023, >= 100 trades from 2023; the IEX run of the same names is the paired "
+                  "comparison. pre-registered neighbourhood: rvol {2, 3}; exit close. expectation written before the run: gross "
+                  "+8-12 bps, net sub-bar on both cost lines (mega caps are not 'in play' names). truncated at 2025-06-30",
+     "variants": [{"name": "ORB, relative volume on the venue's own prints, stop other side, exit close", "rule": orb_in_play,
+                   "grid": [{"rvol": 2, "exit": "close"}, {"rvol": 3, "exit": "close"}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict,
+     "extra": pooled_control([(f"SIP rvol>=2 ORB vs ungated ORB on random sessions, {SIP10}", SIP10.split("+"), orb_in_play, {"rvol": 2, "exit": "close"}, orb_any_day)])})
