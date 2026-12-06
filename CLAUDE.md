@@ -99,7 +99,7 @@ the foundation crate. defines all traits, types, and configs used by every other
 | `src/indicator.rs` | `Indicator` trait, `IndicatorOutput`, `IndicatorConfig` | indicator interface. `compute(market: &MarketState) → Option<IndicatorOutput>`. output: score in [-1.0, +1.0], raw_value, metadata map |
 | `src/action.rs` | `Action` trait, `ActionSignal`, `ActionPhase`, `Position`, `ExitReason`, `ActionConfig` | action interface. `evaluate(position, market, scores) → ActionSignal`. phases: Entry, Exit, Monitor, Sizing. signals: Hold, Enter, Exit, ModifyStop, ScalePosition |
 | `src/scoring.rs` | `TimescaleScores`, `ScoringConfig`, `AggregationMethod`, `AgreementConfig`, `DynamicFusionConfig` | scoring pipeline types. methods: WeightedSum, WeightedSumWithGates, MinScore, DynamicFusion. hard gates, agreement modes, dynamic fusion config |
-| `src/config.rs` | `StrategyConfig`, `SessionConfig`, `TickerOverrides` | top-level config: tickers, indicator/action configs, scoring config, session rules, per-ticker overrides (entry_threshold, exit_threshold, indicator_weights, stop_loss_pct, atr_multiplier, sizing_fraction, max_hold_ms); `session.warmup_days` (optional, calendar days of warm-up; trader default 8, backtest uses it when `--lookback-days` is absent) |
+| `src/config.rs` | `StrategyConfig`, `SessionConfig`, `TickerOverrides` | top-level config: tickers, indicator/action configs, scoring config, session rules, per-ticker overrides (entry_threshold, exit_threshold, indicator_weights, stop_loss_pct, atr_multiplier, sizing_fraction, max_hold_ms); `session.warmup_days` (optional, calendar days of warm-up; trader default 8, backtest uses it when `--lookback-days` is absent); `session.max_candle_window` (optional, 1m candles per engine, default 200; the per-book builder and the backtest aggregator both use it) |
 | `src/registry.rs` | `IndicatorRegistry`, `ActionRegistry`, `ToolBelt` | factory pattern: config → boxed trait object. pluggable module loading at runtime |
 | `src/adapter.rs` | `DataItem` conversion | ta-rs integration: `Candle` → ta-rs `DataItem` |
 | `src/tick_result.rs` | `TickResult`, `TickEvent` | engine output per tick: scores + event (Nothing, PositionOpened, PositionClosed) |
@@ -163,6 +163,7 @@ the foundation crate. defines all traits, types, and configs used by every other
 | `src/custom/candle_pattern.rs` | candlestick pattern (engulfing) | engulfing detection with confluence scoring (volume, VWAP, trend) and mean-reversion mode. from Bulkowski, Quantified Strategies |
 | `src/custom/rvol.rs` | relative volume | current volume vs time-of-day average |
 | `src/custom/market_breadth.rs` | market breadth | index return signal (SPY performance proxy) |
+| `src/custom/session_signals.rs` | opening_range, **opening_range_relative** (2026-12-06: today's first-N-min range vs the median of the previous `lookback_sessions` from the 1m window; needs `session.max_candle_window` ≈ 390 × (lookback+1)), gap, hourly_trend, session_clock | session-anchored entry-window signals, weight 0 |
 | `src/custom/cross_correlation.rs` | cross-ticker correlation | cross-ticker correlation coefficient |
 
 **tests:** 199 (55 native, 45 composable, 49 custom, 9 VPIN, 7 aggregation, 6 registry, 3 integration, 2 smoke, 23 candle pattern)
@@ -187,6 +188,7 @@ the foundation crate. defines all traits, types, and configs used by every other
 | `src/exit/fixed_pct_stop.rs` | fixed % stop | hard stop at entry_price × (1 ± loss_pct) |
 | `src/exit/max_hold_timeout.rs` | max hold timeout | force exit after max_hold_ms |
 | `src/exit/session_close.rs` | session close | exit at configurable market close time |
+| `src/exit/opening_range_stop.rs` | opening-range stop | exit when the last close crosses the far side of today's first-N-min range (the stocks-in-play ORB's stop, 2026-12-06) |
 | `src/exit/vwap_stop.rs` | VWAP stop | exit when price crosses back through session VWAP ± buffer (exit reason FilterAlignment); `scope_min_max_hold_ms` limits it to windows with a long max hold (research 2026-09-27) |
 
 #### monitor
