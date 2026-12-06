@@ -1158,3 +1158,73 @@ CELLS.append(
                    "grid": [{"rvol": 2, "exit": "close"}, {"rvol": 3, "exit": "close"}]}],
      "verdict_fn": r4_bar(100), "verdict": cell_verdict,
      "extra": pooled_control([(f"SIP rvol>=2 ORB vs ungated ORB on random sessions, {SIP10}", SIP10.split("+"), orb_in_play, {"rvol": 2, "exit": "close"}, orb_any_day)])})
+
+# ------------------------------------------------------------- 26-27. round 5: volume-free "in play" gates for the ORB (owner's go via the relay, 2026-12-06)
+# c25 showed the SIP-volume gate works and the IEX-volume gate does not; the live feed is IEX. these two cells ask whether an
+# "in play" filter that needs no volume at all (overnight gap, first-5-minute range — both relative to the trailing 20 sessions)
+# recovers the edge on IEX bars. PRE-REGISTERED before the run: primary threshold 2x the trailing-20 median (mirrors c22/c25's
+# primary rvol >= 2), neighbour 3x; exit at the close; stop the other side; pool = the 42 IEX names, with the 9 IEX mega caps
+# as the paired comparison to c25. expectations written now: gap-gated net +5..+10 bps, PF 1.05-1.20 (a gap is a weaker
+# in-play signal than volume; dead-ish); range-gated +8..+12 bps, PF 1.10-1.25 (the range is partly the breakout itself).
+_IP = {}
+
+
+def inplay_hist(b, kind):
+    key = (b.sym, kind)
+    if key not in _IP:
+        if kind == "gap":
+            prev = np.array([b.session_close(i - 1) if i > 0 else np.nan for i in range(len(b.dates))])
+            opn = np.array([b.session_open(i) for i in range(len(b.dates))])
+            _IP[key] = np.abs(opn / prev - 1)
+        else:
+            hi = np.where(b.has[:, :5], b.h[:, :5], -np.inf).max(axis=1)
+            lo = np.where(b.has[:, :5], b.l[:, :5], np.inf).min(axis=1)
+            opn = np.array([b.session_open(i) for i in range(len(b.dates))])
+            v = (hi - lo) / opn
+            v[~np.isfinite(v)] = np.nan
+            _IP[key] = v
+    return _IP[key]
+
+
+def orb_in_play_nofvol(b, i, p):
+    """orb_in_play with the relative-volume gate replaced by a volume-free in-play gate: today's |overnight gap| (kind 'gap')
+    or first-5-minute range (kind 'range') >= mult x the median of the same over the previous 20 sessions."""
+    if b.dates[i] > R4_END or i < 20 or not b.full(i) or not b.has[i, :5].all():
+        return []
+    h = inplay_hist(b, p["kind"])
+    hist = h[i - 20:i]; hist = hist[~np.isnan(hist)]
+    if len(hist) < 15 or np.isnan(h[i]):
+        return []
+    med = np.median(hist)
+    if med <= 0 or h[i] < p["mult"] * med:
+        return []
+    return orb_in_play(b, i, {"rvol": None, "exit": "close"})
+
+
+for _kind, _id, _what in (("gap", "c26_orb_in_play_gap", "|overnight gap| >= mult x trailing-20 median"),
+                          ("range", "c27_orb_in_play_range", "first-5-min range >= mult x trailing-20 median")):
+    CELLS.append(
+        {"id": _id, "anomaly": f"R5 — stocks-in-play ORB with a volume-free gate on IEX bars: {_what} (c25 showed the SIP-volume gate works; the live feed has no SIP volume)",
+         "instruments": [POOL42, IEX10],
+         "kill_text": f"r4 bar on the primary point (mult 2, pool of 42, exit close): net bps > +5, PF > 1.3, >= 3/4 traded years positive and "
+                      f"positive from 2023, >= 100 trades from 2023; random-session control (extra) p < 0.05. pre-registered neighbourhood: mult {{2, 3}}; "
+                      f"the 9 IEX mega caps as the paired comparison to c25. expectation written before the run: "
+                      f"{'net +5..+10 bps, PF 1.05-1.20' if _kind == 'gap' else 'net +8..+12 bps, PF 1.10-1.25'}. truncated at 2025-06-30",
+         "variants": [{"name": f"ORB gated on {_what}, stop other side, exit close", "rule": orb_in_play_nofvol,
+                       "grid": [{"kind": _kind, "mult": 2}, {"kind": _kind, "mult": 3}]}],
+         "verdict_fn": r4_bar(100), "verdict": cell_verdict,
+         "extra": pooled_control([(f"{_kind}-gated ORB mult 2 vs ungated ORB on random sessions, {POOL42}", POOL42.split("+"), orb_in_play_nofvol,
+                                   {"kind": _kind, "mult": 2}, orb_any_day)])})
+
+# c28: the c27 range gate on SIP bars (the artefact check: a volume-free gate should give a similar answer on both venues;
+# an IEX >> SIP gap would point at missing-minute artefacts in the IEX first-5-minute range, not at an edge). pre-registered
+# 2026-12-06 right after c27's run; expectation: PF within +-0.15 of c27's IEX10 numbers on the same 9 names (+GOOGL on SIP).
+CELLS.append(
+    {"id": "c28_orb_in_play_range_sip", "anomaly": "R5 — c27's first-5-min-range in-play gate on SIP bars (venue-artefact check for the IEX pass)",
+     "instruments": [SIP10],
+     "kill_text": "diagnostic twin of c27: same rule, SIP bars, 10 mega caps; r4 bar on mult 2. expectation: PF within +-0.15 of the IEX "
+                  "result on the same names; a large gap either way is a data artefact to explain before any engine study. truncated at 2025-06-30",
+     "variants": [{"name": "ORB gated on first-5-min range >= mult x trailing-20 median, SIP bars", "rule": orb_in_play_nofvol,
+                   "grid": [{"kind": "range", "mult": 2}, {"kind": "range", "mult": 3}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict,
+     "extra": pooled_control([(f"SIP range-gated ORB mult 2 vs ungated ORB on random sessions, {SIP10}", SIP10.split("+"), orb_in_play_nofvol, {"kind": "range", "mult": 2}, orb_any_day)])})

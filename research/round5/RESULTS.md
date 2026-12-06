@@ -97,3 +97,54 @@ what it needs is the data question answered first.
   real-time plan against the book's plausible P&L (≈ +$700/yr on a 10k book at 3 slots — the plan would eat it; at 50k the
   arithmetic changes); (c) an engine/lab study only after (a)/(b), with the holdout kept for one pre-declared reveal.
 - nothing here changes the two held decisions or the paper-lane design.
+
+## addendum (2026-12-06, later) — volume-free "in play" gates (c26, c27) and the venue check (c28); the c25 LOYO question
+
+owner's go relayed; both cells pre-registered (primary threshold 2× the trailing-20 median, neighbour 3×, pool of 42 as the
+home instrument, the 9 IEX mega caps as the paired comparison to c25) with expectations written before the run. programme
+count after this addendum: **133** (c26 4, c27 4, c28 2).
+
+| cell / instrument | expectation (written first) | mult 2 (primary) | mult 3 | verdict |
+|---|---|---|---|---|
+| c26 gap-gated ORB, pool of 42, IEX | net +5–10 bps, PF 1.05–1.20 | −0.2 bps, PF 1.00, 2023 −5,645 | +3.4, PF 1.04 | **dead** (control p 0.10) |
+| c26 gap-gated, 9 mega caps, IEX | | +6.1, PF 1.09, 2 of 4 years | +5.4, PF 1.07 | dead |
+| c27 **range**-gated ORB, pool of 42, IEX (home) | net +8–12 bps, PF 1.10–1.25 | +8.4 bps, PF 1.11, 2023 −1,194 | +10.2, PF 1.11 | home fails PF 1.3 (control p 0.0016: the gate works, the pool dilutes it) |
+| c27 range-gated, **9 mega caps, IEX** | | **+35.1 bps, PF 1.47, 402 trades (9.6/mo), 4 of 4 years, from 2023 +3,070, 2× costs +28.1** | +80.8, PF 2.14 on 83 | **pass-pretest** (home fails); LOYO +5,014 with all 4 traded years positive; ex-top-3 +3,930; random control on the 9 names p 0.0002 |
+| c28 range-gated, **10 mega caps, SIP** (venue check) | PF within ±0.15 of c27's IEX result | **+39.4 bps, PF 1.50, 316, 4 of 4 years, from 2023 +3,228, 2× +32.4** | +87.8, PF 2.21 on 40 | **pass-pretest**; p_random 0.000; the two venues agree |
+
+the expectations were wrong in the right direction: the first-5-minute range relative to the trailing 20 sessions is a
+stronger "in play" filter than relative volume, it needs no volume, and **it works on the IEX bars the live trader actually
+receives**. the SIP plan does not need costing.
+
+**why we believe it is not an artefact:** the same names win and lose on both venues (AMD, AMZN, AAPL, NVDA, AVGO, MSFT and
+NFLX positive on both; META negative on both; TSLA flat / negative), both sides of the breakout pay (IEX: long +3,862 / 221,
+short +1,153 / 181; SIP: long +3,685 / 171, short +740 / 145), every year is positive on both venues including 2025h1, and
+the ungated ORB on the same names is +0.7 bps — the gate carries the whole edge (p 0.0002). the pre-registration caveat
+stays on the record: the pass is on the paired-comparison instrument, not the home pool; the pool's thin names (IEX minute
+coverage 50–75 %) dilute a mega-cap edge to PF 1.11.
+
+**as a book** (IEX, 9 names, 36 % per position as the pretest sizes, first-come): uncapped +5,014 / 402 / PF 1.47 / dd −974;
+**3 slots +3,563 / 379 / PF 1.36 / dd −833 / 2025h1 −184**; 2 slots +2,595 / 357 / PF 1.28. second-book gate vs row 25
+(programme count 133): own PF from 2023 1.38 ✓, 2× costs 1.27 ✓, 3 of 3 years ✓, 319 trades ✓, **daily corr +0.05 ✓**,
+pooled Sharpe 1.34 vs 1.11 ✓, overlap with row 25's entries 2.2 % ✓; **fails** the Šidák-adjusted own-P&L bound (−2,431 at the
+0.08 % quantile; the un-adjusted P(≤ 0) is 0.042) and the pooled drawdown (−610 vs −262; it carries three mega-cap positions
+at 36 % next to row 25). the dd rule is the one the owner is already deciding on for carried books; here it bites an intraday
+book that is simply bigger than row 25 per position — sizing, not edge.
+
+**the relay's c25 question (does the SIP rvol pass survive the missing LOYO year?):** no. leave-one-year-out picks the rvol
+threshold on the other three years and that picker chooses rvol ≥ 2 for 2023, 2024 and 2025h1 (it earns more in 2022/2024);
+the held-out 2025h1 under that pick is −551 (rvol ≥ 3 would have been +155). so c25's rvol ≥ 3 pass is selection-sensitive —
+a fragile pass, as written — while c27/c28's range gate is not (LOYO 4 of 4 on both venues at the pre-registered primary
+threshold). c25 is superseded by c27/c28: the range gate is the better "in play" measure and it is feed-agnostic.
+
+**proposed next (owner's and the relay's call; nothing started):**
+1. **engine study in the lab**, pre-registered: the rule needs one small indicator (the first-5-minute range relative to the
+   trailing-20 median — `session_signals.rs` has `opening_range` with `range_minutes` but no relative-range output) plus an
+   entry window using it with the existing `opening_range` breakout score, stop at the range's far side, exit at the close; 9
+   names (the four row-25 names + AMD, AVGO, META, NFLX, TSLA; GOOGL if its IEX cache is fetched); lookback 20 sessions, so
+   `warmup_days` ≈ 30 (per-book warm-up exists). train window first; **one** pre-declared holdout look, counted. the pretest's
+   36 %-per-position sizing becomes the book's declared capital and slots before the lab run, so the drawdown question is
+   answered on the book as it would trade.
+2. the gate questions the owner already holds (carried-book drawdown rule; two lanes) now also decide this book: at 3 slots it
+   fails only the Šidák bound and the pooled-dd rule — the same two checks PEAD fails.
+3. c26 (gap) is dead; c25 is superseded; no SIP subscription is needed.
