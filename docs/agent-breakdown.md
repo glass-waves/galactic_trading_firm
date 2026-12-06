@@ -280,6 +280,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-06 — plumbing item logged (`docs/dev/books_trader_notes.md`): two orphan adoptions in October cost the primary −$292 and were the whole live-vs-replay gap; the EOD review reports adoption P&L on its own line. round 5 under way (`research/round5/`).
 - 2026-12-05 (later) — `second-book` gate (§3.3): the plan's criteria for a strategy that runs as its own book — own record from 2023, 2× costs, per-year, 100-trade floor, Šidák on the book's own day-bootstrapped P&L, correlation / pooled Sharpe / pooled drawdown vs the live book, overlap rule; `judge.py --second-book` applies it to lab runs. round 3 re-judged with it: same two fails.
 - 2026-12-05 — per-book warm-up (each book owns its candle windows and seeds its own `warmup_days` slice; `MarketStateBuilder` moved from the runtime into `Book`); parity replays (`replay_book.sh`, `replay_trades_for`) use the book's warm-up. plan: `docs/plans/2026-12-05_strategy_web.md` (option A).
 - 2026-12-04 — notifications: trade-level pushes for primary fills; everything else logged only, except critical (`NOTIFY_PUSH_LEVELS`); abnormal moves demoted to info.

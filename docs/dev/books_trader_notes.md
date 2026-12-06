@@ -220,3 +220,14 @@ known gaps, not yet closed (ordered by how likely they are to bite):
 9. warm-up: 8 calendar days leaves the 1h ADX (29 hourly candles) missing until ~11:00 ET on the session after a
    holiday weekend (2025-12-01), and the 1h sum silently re-weights; `session.warmup_days` 12 fixes it (RQ-14).
 10. half-day closes are not modelled (stale-feed alerts and `reconcile_live` keep running 13:00–16:00 ET).
+
+## 2026-12-06 plumbing item — orphan adoptions cost the primary −$292 (owner: log, don't fix)
+
+the round-5 live-vs-replay reconciliation (`research/round5/PROPOSAL.md` §R5-0) matched 24 of the primary's 26 trades since
+2026-10-01 to the same-day replay one-for-one (live +190 vs replay +124). the two unmatched live trades were both
+`entry_reason = adopted:orphan-at-start` — broker positions the trader found at 06:10 and adopted under `ORPHAN_POLICY=adopt`:
+2026-10-16 NVDA −17.57 and 2026-10-19 AMZN −274.33. they are plumbing, not strategy, and they dominate the primary's
+realised P&L for October. for the EOD review: report adoption P&L on its own line (filter `entry_reason LIKE 'adopted:%'`)
+and never fold it into the strategy's record; the question for the owner is why a position was still open at the broker
+overnight on 10-15 and 10-18 (a close the broker never confirmed? a stop that fired after 13:10?) — journal and `trades`
+rows for those dates are the place to look. nothing live is changed by this note.
