@@ -910,3 +910,233 @@ CELLS.append(
      "verdict_fn": gex_verdict, "verdict": cell_verdict,
      "extra": calendar_control([(f"neg-GEX gate vs random same-size day sets, {s}", s, gex_gated_momentum, {"regime": "neg", "hold": 30}, gex_ungated_order)
                                 for s in ("SPY", "QQQ")])})
+
+# ------------------------------------------------------------- 21-24. agreed shortlist, round 4 (research/round4/SHORTLIST.md, owner's go 2026-12-05)
+# every cell below is truncated at R4_END (round-4 guardrail: nothing after the train window is read for a decision)
+# and judged by r4_bar(): net bps > +5, PF > 1.3, >= 3 of the 4 traded years 2022-2025h1 positive AND net positive from
+# 2023, >= 100 trades from 2023; the 2x-cost line (6 bps + $0.01 per side) is derived from gross vs net and reported.
+R4_END = dt.date(2025, 6, 30)
+R4_MONTHS = 42.0                         # 2022-01 .. 2025-06
+
+
+def r4_bar(min_n_2023=100):
+    def f(row):
+        m = row["primary"]
+        py = m.get("per_year", {})
+        n23 = sum(v["n"] for y, v in py.items() if int(y) >= 2023)
+        pnl23 = sum(v["pnl"] for y, v in py.items() if int(y) >= 2023)
+        bps2x = 2 * m.get("bps", 0.0) - m.get("gross_bps", 0.0)       # net at double costs = gross - 2 x (gross - net)
+        fails = []
+        if m["n"] == 0:
+            return False, "no trades"
+        if m.get("bps", 0) <= 5:
+            fails.append(f"{m.get('bps', 0):+.1f} bps/trade (needs > +5)")
+        if m["pf"] <= 1.3:
+            fails.append(f"PF {m['pf']:.2f} (needs > 1.3)")
+        if m["years_pos"] < 3:
+            fails.append(f"{m['years_pos']}/4 traded years positive (needs 3)")
+        if pnl23 <= 0:
+            fails.append(f"from 2023 {pnl23:+.0f} (needs > 0)")
+        if n23 < min_n_2023:
+            fails.append(f"{n23} trades from 2023 (needs >= {min_n_2023})")
+        tail = f"; 2x costs {bps2x:+.1f} bps; {m['n'] / R4_MONTHS:.1f} trades/month on the window"
+        return (not fails), ("; ".join(fails) or f"PF {m['pf']:.2f}, {m.get('bps', 0):+.1f} bps, {m['years_pos']}/4 years, from 2023 {pnl23:+.0f}") + tail
+    return f
+
+
+def pooled_control(spec):
+    """calendar_control() across a pooled instrument: spec rows (label, syms, rule, params, ctrl(b, i) -> Order|None).
+    p_random = share of 5000 random draws (same n, from every session's control trade across the pool) with mean net
+    bps >= the rule's."""
+    def f():
+        out, rng = {}, np.random.default_rng(0)
+        for label, syms, rule, p, ctrl in spec:
+            alls = []
+            for s in syms:
+                b = bars(s)
+                alls += [execute(b, o) for i in range(len(b.dates)) if b.dates[i] <= R4_END for o in [ctrl(b, i)] if o]
+            allbps = np.array([t["bps"] for t in alls if t])
+            obs = np.array([t["bps"] for t in run_rule(rule, syms, p)[0]])
+            if len(obs) == 0 or len(allbps) < len(obs):
+                out[label] = {"all_sessions_bps": None, "rule_bps": None, "p_random": None, "n": int(len(obs))}
+                continue
+            sims = np.array([rng.choice(allbps, len(obs), replace=False).mean() for _ in range(5000)])
+            out[label] = {"all_sessions_bps": round(float(allbps.mean()), 2), "rule_bps": round(float(obs.mean()), 2),
+                          "p_random": round(float((sims >= obs.mean()).mean()), 4), "n": int(len(obs)), "pool_n": int(len(allbps))}
+        return out
+    return f
+
+
+# 21. day-after-earnings first-30-minute continuation (SHORTLIST cell 1). the session AFTER the reaction session:
+# at 10:00 trade the sign of the 09:30->10:00 move, hold to 15:55 (variants: exit 12:00; min |move| 0.5 %; fade = reverse control).
+EARN30 = "+".join(sorted(s for s in ALL34.split("+") if s not in {"COIN", "PLTR", "SHOP", "UBER"}))   # the 30 with earnings files
+
+
+def day_after_first30(b, i, p):
+    if b.dates[i] > R4_END or i < 2 or not b.full(i):
+        return []
+    if b.sym not in _EARN:
+        _EARN[b.sym] = reaction_days(b.sym)
+    if b.dates[i - 1] not in _EARN[b.sym]:
+        return []
+    r = b.exit_px(i, 30) / b.session_open(i) - 1
+    if not np.isfinite(r) or abs(r) < p.get("min", 0.0):
+        return []
+    side = int(np.sign(r)) * (-1 if p.get("mode") == "fade" else 1)
+    return [Order(i, 30, side, i, p.get("exit", 385))]
+
+
+def any_day_first30(b, i):
+    """control pool: the same 10:00 trade on any session."""
+    if b.dates[i] > R4_END or not b.full(i):
+        return None
+    r = b.exit_px(i, 30) / b.session_open(i) - 1
+    return Order(i, 30, int(np.sign(r)), i, 385) if np.isfinite(r) and r != 0 else None
+
+
+CELLS.append(
+    {"id": "c21_day_after_earnings", "anomaly": "SHORTLIST 1 — day after the earnings reaction: does the first-30-min direction continue? (pairs with PEAD; new)",
+     "instruments": [EARN30],
+     "kill_text": "r4 bar on the primary point (continue, 10:00 -> 15:55, no min move) over the pooled 30 names with earnings files: "
+                  "net bps > +5, PF > 1.3, >= 3/4 traded years positive and positive from 2023, >= 100 trades from 2023; must beat "
+                  "the same 10:00 trade on random sessions (extra, p < 0.05). pre-registered neighbourhood: exit {15:55, 12:00}, "
+                  "min |first-30| {0, 0.5 %}, fade = reverse-side control. truncated at 2025-06-30",
+     "variants": [{"name": "continue the 09:30->10:00 move, next session after the reaction day", "rule": day_after_first30,
+                   "grid": [{"mode": "cont", "exit": 385}, {"mode": "cont", "exit": 150}, {"mode": "cont", "exit": 385, "min": 0.005},
+                            {"mode": "fade", "exit": 385}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict,
+     "extra": pooled_control([(f"day-after-earnings 10:00 continuation vs random sessions, {EARN30}", EARN30.split("+"),
+                               day_after_first30, {"mode": "cont", "exit": 385}, any_day_first30)])})
+
+
+# 22. stocks-in-play opening-range breakout on the 42-name pool (SHORTLIST cell 2; Zarattini-Aziz "stocks in play").
+# gate: first-5-min volume >= rvol x the median of the same 5 minutes over the previous 20 sessions. range = first 5 min.
+# entry: the open of the bar after the first 1m close beyond the range within the first 60 min; stop = the other side;
+# exit = the close, or a 10R target (the paper's). trades/month on the pool is reported next to the verdict.
+POOL42 = "+".join(sorted(s for s in (os.path.splitext(f)[0] for f in os.listdir(f"{ROOT}/data/bars_iex") if f.endswith(".csv"))
+                         if s not in {"SPY", "QQQ", "IWM", "XLK", "XLF", "XLE", "SMH", "ANT"}))
+_RV = {}
+
+
+def rvol_first5(b, i):
+    key = b.sym
+    if key not in _RV:
+        v = np.where(b.has[:, :5], b.v[:, :5], 0.0).sum(axis=1)
+        _RV[key] = v
+    v = _RV[key]
+    if i < 20:
+        return np.nan
+    med = np.median(v[i - 20:i])
+    return v[i] / med if med > 0 else np.nan
+
+
+def orb_in_play(b, i, p):
+    if b.dates[i] > R4_END or not b.full(i) or not b.has[i, :5].all():
+        return []
+    if p.get("rvol") is not None:
+        rv = rvol_first5(b, i)
+        if not np.isfinite(rv) or rv < p["rvol"]:
+            return []
+    hi, lo = float(np.max(b.h[i, :5])), float(np.min(b.l[i, :5]))
+    rng = hi - lo
+    if rng <= 0:
+        return []
+    for k in range(5, 65):
+        if not b.has[i, k]:
+            continue
+        c = b.c[i, k]
+        if c > hi or c < lo:
+            side = 1 if c > hi else -1
+            t_in = k + 1
+            if t_in >= 380:
+                return []
+            stop = lo if side > 0 else hi
+            target = (hi + 10 * rng) if (side > 0 and p.get("exit") == "10R") else ((lo - 10 * rng) if (side < 0 and p.get("exit") == "10R") else None)
+            return [Order(i, t_in, side, i, 390, stop, target)]
+    return []
+
+
+def orb_any_day(b, i):
+    o = orb_in_play(b, i, {"rvol": None, "exit": "close"})
+    return o[0] if o else None
+
+
+CELLS.append(
+    {"id": "c22_stocks_in_play_orb", "anomaly": "SHORTLIST 2 — stocks-in-play 5-min ORB on the 42-name pool (Zarattini-Aziz; QQQ ORB c04 and earnings-ORB are dead/parked)",
+     "instruments": [POOL42],
+     "kill_text": "r4 bar on the primary point (rvol >= 2, exit at the close) over the pooled 42 names: net bps > +5, PF > 1.3, "
+                  ">= 3/4 traded years positive and positive from 2023, >= 100 trades from 2023; must beat the ungated ORB on random "
+                  "sessions (extra, p < 0.05). pre-registered neighbourhood: rvol {2, 3} x exit {close, 10R target}. a pass earns an "
+                  "engine study AND a separate owner decision on the pre-open scanner / daily ticker set the live book would need. "
+                  "truncated at 2025-06-30",
+     "variants": [{"name": "ORB on high-relative-volume names, stop other side", "rule": orb_in_play,
+                   "grid": [{"rvol": 2, "exit": "close"}, {"rvol": 3, "exit": "close"}, {"rvol": 2, "exit": "10R"}, {"rvol": 3, "exit": "10R"}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict,
+     "extra": pooled_control([(f"rvol>=2 ORB vs ungated ORB on random sessions, {POOL42}", POOL42.split("+"), orb_in_play,
+                               {"rvol": 2, "exit": "close"}, orb_any_day)])})
+
+
+# 23. lead-lag closure (SHORTLIST cell 3): QQQ's last 5-min return -> the next 5 (or 10) minutes of ten slow non-tech names.
+SLOW10 = "ABBV+CAT+COST+CVX+HD+JPM+MRK+PG+UNH+XOM"
+
+
+def lead_lag(b, i, p):
+    if b.dates[i] > R4_END or not b.full(i):
+        return []
+    q = bars("QQQ")
+    j = q.index.get(b.dates[i])
+    if j is None:
+        return []
+    hold, thr = p.get("hold", 5), p.get("thr", 0.0015)
+    out = []
+    for t in range(35, 385 - hold, 5):
+        a, c = q.exit_px(j, t - 5), q.exit_px(j, t)
+        if not (np.isfinite(a) and np.isfinite(c)) or a == 0:
+            continue
+        lead = c / a - 1
+        if abs(lead) >= thr:
+            out.append(Order(i, t, int(np.sign(lead)), i, t + hold))
+    return out
+
+
+CELLS.append(
+    {"id": "c23_lead_lag_closure", "anomaly": "SHORTLIST 3 — lead-lag: QQQ 5-min move -> next 5/10 min of ten slow large caps (closure cell; costs expected to decide)",
+     "instruments": [SLOW10],
+     "kill_text": "r4 bar on the primary point (|QQQ 5-min move| >= 0.15 %, hold 5 min): net bps > +5, PF > 1.3, >= 3/4 traded years "
+                  "positive and positive from 2023, >= 100 trades from 2023. pre-registered neighbourhood: hold {5, 10} min. no "
+                  "control needed: a 5-minute hold at house costs has no random-session baseline other than ~-6 bps. truncated at 2025-06-30",
+     "variants": [{"name": "trade the slow name in the sign of QQQ's last 5-min move", "rule": lead_lag,
+                   "grid": [{"hold": 5}, {"hold": 10}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict})
+
+
+# 24. stress long (SHORTLIST +1): SPY down >= 1.5 % by 11:00 -> long 11:00 -> 15:55 (the mirror of row 25's stress short window).
+def stress_long(b, i, p):
+    if b.dates[i] > R4_END or not b.full(i):
+        return []
+    s = bars("SPY")
+    j = s.index.get(b.dates[i])
+    if j is None:
+        return []
+    ret = s.exit_px(j, 90) / s.session_open(j) - 1
+    if not np.isfinite(ret) or ret > p.get("thr", -0.015):
+        return []
+    return [Order(i, 90, 1, i, 385)]
+
+
+def any_day_11_to_close(b, i):
+    return Order(i, 90, 1, i, 385) if (b.dates[i] <= R4_END and b.full(i)) else None
+
+
+CELLS.append(
+    {"id": "c24_stress_long", "anomaly": "SHORTLIST +1 — stress long: SPY <= -1.5 % by 11:00 -> long 11:00 -> 15:55 on the four names (mirror of row 25's stress window) and on SPY",
+     "instruments": [FOUR, "SPY"],
+     "kill_text": "r4 bar on the primary point (threshold -1.5 %, the four names pooled): net bps > +5, PF > 1.3, >= 3/4 traded years "
+                  "positive and positive from 2023, >= 100 trades from 2023 (~1-2 signal days/month: the floor is likely the verdict); "
+                  "must beat the same 11:00 -> 15:55 long on random sessions (extra, p < 0.05). pre-registered neighbourhood: "
+                  "threshold {-1.5 %, -1.0 %} on the four; -1.5 % on SPY. truncated at 2025-06-30",
+     "variants": [{"name": "long 11:00 -> 15:55 after a SPY stress morning", "rule": stress_long,
+                   "grid": [{"thr": -0.015}, {"thr": -0.010}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict,
+     "extra": pooled_control([(f"stress long vs random-session 11:00 long, {FOUR}", FOUR.split("+"), stress_long, {"thr": -0.015}, any_day_11_to_close),
+                              ("stress long vs random-session 11:00 long, SPY", ["SPY"], stress_long, {"thr": -0.015}, any_day_11_to_close)])})

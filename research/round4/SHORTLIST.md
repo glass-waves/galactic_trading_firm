@@ -69,3 +69,16 @@ the relay session agreed to all four points: the three cuts and the regime defer
 order day-after-earnings → stocks-in-play ORB → lead-lag closure (+ the stress long), and PEAD as the lead candidate with
 its two decisions left to the owner. its one addition: the ORB cell reports trades/month on the pool next to its verdict
 (trade volume is the owner's main constraint — already a column above, kept). nothing runs until the owner says go.
+
+## results (run 2026-12-05 evening on the owner's "run them"; 12 cells; `research/pretest/results/c21..c24*.json`)
+
+| cell | primary point | n | trades/month | net bps | PF | 2× costs | years | verdict |
+|---|---|---|---|---|---|---|---|---|
+| c21 day-after-earnings first-30-min continuation, 30 names | continue, 10:00 → 15:55 | 440 | 10.5 | −2.0 | 0.96 | −8.7 bps | 2 of 4 | **dead** (exit 12:00 +2.0 bps / PF 1.04; the fade loses −11.4; neither clears costs) |
+| c22 stocks-in-play ORB, 42-name pool | rvol ≥ 2, exit close | 4,291 | 102 (rvol ≥ 3: 50) | −0.3 | 0.99 | −7.4 bps | 2 of 4; from 2023 −3,366 | **dead** (rvol ≥ 3 is the best point: +2.5 bps, PF 1.03 — sub-cost; the 10R target changes nothing) |
+| c23 lead-lag QQQ → ten slow names | hold 5 min | 94,142 | 2,242 | −6.7 | 0.29 | −13.3 bps | 0 of 4 | **dead** — the closure number |
+| c24 stress long, SPY ≤ −1.5 % by 11:00 → long the four to 15:55 | threshold −1.5 % | 20 | 0.5 | **−151** | 0.05 | −159 bps | 0 of 4 | **dead**, and informative: stress mornings keep falling into the close — exactly what row 25's stress short collects; SPY itself −110 bps on 5 days |
+
+nothing passes; nothing is proposed. the programme's cell count is now 96 (round 4) + 8 (c20) + 12 = 116. the relay's
+60 % on stocks-in-play ORB did not survive: on liquid large caps the break is noise after costs even at 3× relative
+volume, and the pool trades 50–100 times a month to lose money — volume without edge is the thing the owner ruled out.
