@@ -148,3 +148,11 @@ threshold). c25 is superseded by c27/c28: the range gate is the better "in play"
 2. the gate questions the owner already holds (carried-book drawdown rule; two lanes) now also decide this book: at 3 slots it
    fails only the Šidák bound and the pooled-dd rule — the same two checks PEAD fails.
 3. c26 (gap) is dead; c25 is superseded; no SIP subscription is needed.
+
+## engine study (`R5_ENGINE_STUDY.md`, 2026-12-06): ORB in play on the nine mega caps, through the real engine
+
+train +2,589 / 413 / PF 1.24 (1.28 from 2023), every year positive; **holdout +914 / 154 / PF 1.28** (one look, as approved),
+2025h2 +885, 2026h1 −267, 2026h2 +296; corr with row 25 +0.07, overlap 3 %. gate: fails PF 1.3 by 0.02, the Šidák bound,
+and both pooled checks at the pre-registered 36 % × 3-slot size (its daily swings are 2.3× row 25's; at a third of the size it
+raises the pooled Sharpe to 1.38). verdict: real, thin, IEX-tradable, uncorrelated — a paper-lane candidate at reduced size,
+not a strong strategy by the bar. no tuning after the look.
