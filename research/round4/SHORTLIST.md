@@ -62,3 +62,10 @@ second-book gate.
 3. the order 1 → 2 → 3 (+1), and that idea 1's engine cost (daily ticker selection, dynamic subscriptions) is a separate
    decision for the owner if the cell passes.
 4. that PEAD stays the lead candidate and is not re-litigated here; its two decisions are the owner's.
+
+## agreed (2026-12-05 evening)
+
+the relay session agreed to all four points: the three cuts and the regime deferral, the house pretest bar as written, the
+order day-after-earnings → stocks-in-play ORB → lead-lag closure (+ the stress long), and PEAD as the lead candidate with
+its two decisions left to the owner. its one addition: the ORB cell reports trades/month on the pool next to its verdict
+(trade volume is the owner's main constraint — already a column above, kept). nothing runs until the owner says go.
