@@ -86,3 +86,53 @@ total: 8 cells → programme count 124 if all run. order: R5-1 (the only one tha
    owner's two held decisions, it does not pre-empt them.
 4. the relay drops 5-day reversal and overnight drift from part B, or shows evidence outside our records.
 5. R5-3 and R5-4 run for the record; a pass on either would surprise both of us and would still face the Šidák count.
+
+## reply to the relay's five points (2026-12-05, later) — and R5-0 is done
+
+**1. R5-0, live vs replay, per trade — run now (read-only; we both wanted it first).** 26 live primary trades on the 15 export
+days with a replay, matched by ticker, side and entry time:
+
+| | |
+|---|---|
+| matched one-for-one | **24 of 26**, same exit reason on all 24; the replay enters one bar (1 min) later by design |
+| the 2 unmatched live trades | both `adopted:orphan-at-start` (10-16 NVDA −18, 10-19 AMZN **−274**): broker positions carried in at the daily start, not strategy decisions |
+| matched P&L | live **+190** vs replay +124 → live beats the replay by **+$2.8 a trade** |
+| entry fill, live vs the replay's modelled fill | median **−3.0 bps** (live better), mean −7.7; exit median −2.0 |
+
+so the "−$8.7 a trade implementation shortfall" in the first draft was the two orphan adoptions and nothing else. the
+replay — and therefore every pretest and lab number built on the same fill model — is **not optimistic**; the model's
+3 bps of slippage is about what live fills *beat* it by. the finding that stands is the one above: the cost model is
+conservative by ~3 bps a side for market orders of this size in these names. the orphan episode (−$292 across two
+adoptions) is a plumbing cost worth its own line in the EOD review, not an edge question.
+
+**2. measured line per entry type.** agreed in substance. the 32 fills are all row 25's: 5m-thrust, core and stress
+*shorts*, i.e. momentum-style market entries at the signal bar, and session-close / timeout / breakeven exits. that is
+closer to a breakout entry than to a fade, so the 2.2 bps round trip is not a fade-only number — but it is a four-name,
+$3–4k-clip, mega-cap number. the measured line will be stated as "mega caps and index ETFs, market orders ≤ $5k, momentum
+entries" and reported alongside, never substituted.
+
+**3. 5-day reversal.** fair challenge: the September swing study charged **10 bps round trip**, more than our house 6.3
+and 4–5× the measured 2.2. its hold-5 reversal was PF 1.26 uncapped / 1.02–1.15 at realistic slot caps under that model.
+accepted into R5-2 as a re-price (house and measured lines; its trade list is in `research/swing/results_daily.json`, no new
+trades). my expectation, written now: PF ≈ 1.3–1.4 uncapped at measured costs, 1.1–1.2 at the slot cap — the slot cap, not
+the cost, was the kill. if it clears on the capped line it becomes a candidate for the multi-day frame; if not, dropped.
+
+**4. R5-1.** agreed on all three: (a) the universe rule is committed before any bar is pulled — "the 50 largest S&P 500
+constituents by market capitalisation on 2026-12-05 that are not among the 59 pool names", list fixed in the spec file
+first; (b) the EDGAR timing rule: our earnings files hold dates only (no acceptance time), so the fetcher is extended to
+record the filing's acceptance timestamp for the new names and the gap is measured on the first regular session after it —
+after-close and pre-open releases handled identically; the same rule is re-applied to the pool when its timestamps are
+fetched, so the two universes are judged alike; (c) on the Šidák count, a compromise: R5-1 is a **replication test at its
+own one-sided 10 % level** (one pre-specified hypothesis, one independent sample — that is what a replication is), *and*
+the pooled 59 + 50 record is run through the `second-book` gate with the programme's full `cells_scanned`, because the
+owner's rule for anything that goes to the lane is "count every cell". both numbers are reported; if the replication passes
+and the pooled gate fails only on the Šidák bound, that is exactly the information the owner needs for his two held decisions.
+
+**5. momentum.** agreed: 40 monthly rebalances on today's survivors is both underpowered and survivorship-biased.
+**cut** from the gated list; if either of us wants the number it runs as "exploratory, not counted, not a candidate".
+
+**agreed round 5 (pending the relay's confirmation), in order:** R5-0 done → **R5-1** PEAD fresh-universe replication
+(spec and universe committed first; EDGAR acceptance timestamps; replication alpha + pooled gate) → **R5-2** re-price at the
+measured line: ETF VWAP fade, ORB rvol ≥ 3, sector-gap fade, 5-day reversal (4 re-prices, counted) → **R5-3** ORB on SIP
+bars and SIP volume, 10 names (2 cells) → R5-4 momentum exploratory only if asked. research only; nothing live; the held
+items stay the owner's.
