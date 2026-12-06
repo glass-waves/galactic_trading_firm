@@ -171,7 +171,7 @@ impl Indicator for OpeningRangeRelative {
         past.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let mid = past.len() / 2;
         let median = if past.len() % 2 == 1 { past[mid] } else { (past[mid - 1] + past[mid]) / 2.0 };
-        if !(median > 0.0) {
+        if median <= 0.0 || !median.is_finite() {
             return None;
         }
         let ratio = today_r / median;
