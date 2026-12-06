@@ -297,6 +297,7 @@ mod tests {
                 max_daily_loss_pct: Some(0.1),
                 max_position_pct: Some(0.4),
                 warmup_days: None,
+                max_candle_window: None,
             },
             ticker_overrides: HashMap::new(),
         }

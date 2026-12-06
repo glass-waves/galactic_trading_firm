@@ -585,7 +585,8 @@ impl Book {
         if sessions.is_empty() {
             return Err(BookError::NoEngines(spec.name.clone()));
         }
-        let builders = sessions.keys().map(|t| (t.clone(), MarketStateBuilder::new(200))).collect();
+        let window = config.session.max_candle_window.unwrap_or(200);
+        let builders = sessions.keys().map(|t| (t.clone(), MarketStateBuilder::new(window))).collect();
         let mut book = Self {
             spec,
             config,
@@ -1792,6 +1793,7 @@ mod tests {
                 max_daily_loss_pct: None,
                 max_position_pct: None,
                 warmup_days: None,
+                max_candle_window: None,
             },
             ticker_overrides: HashMap::new(),
         }

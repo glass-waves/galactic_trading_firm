@@ -1529,6 +1529,7 @@ mod tests {
                 max_daily_loss_pct: None,
                 max_position_pct: None,
                 warmup_days: None,
+                max_candle_window: None,
             },
             ticker_overrides: std::collections::HashMap::new(),
         }

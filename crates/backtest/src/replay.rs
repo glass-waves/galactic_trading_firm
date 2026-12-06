@@ -347,9 +347,10 @@ impl<'a> TickerReplay<'a> {
         let start_time = primary_candles.first().unwrap().timestamp;
         let end_time = primary_candles.last().unwrap().timestamp;
 
-        // same rolling-window size as MarketStateBuilder::new(200) in the live trader
+        // same rolling-window size as the live trader's per-book builder: session.max_candle_window or 200
+        let window = config.session_config.as_ref().and_then(|s| s.max_candle_window).unwrap_or(LIVE_CANDLE_WINDOW);
         let aggregator = if data.primary_timescale == Timescale::OneMinute {
-            Some(CandleAggregator::new(LIVE_CANDLE_WINDOW))
+            Some(CandleAggregator::new(window))
         } else {
             None
         };

@@ -14,6 +14,7 @@ pub fn default_action_registry() -> ActionRegistry {
     reg.register("entry_reject_gate", entry::entry_reject_gate::entry_reject_gate_factory);
     reg.register("atr_trailing_stop", exit::atr_trailing_stop::atr_trailing_stop_factory);
     reg.register("fixed_pct_stop", exit::fixed_pct_stop::fixed_pct_stop_factory);
+    reg.register("opening_range_stop", exit::opening_range_stop::opening_range_stop_factory);
     reg.register("session_close", exit::session_close::session_close_factory);
     reg.register("max_hold_timeout", exit::max_hold_timeout::max_hold_timeout_factory);
     reg.register("profit_trailing_stop", exit::profit_trailing_stop::profit_trailing_stop_factory);

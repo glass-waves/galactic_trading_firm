@@ -414,6 +414,7 @@ fn default_session() -> types::config::SessionConfig {
         max_daily_loss_pct: None,
         max_position_pct: None,
         warmup_days: None,
+        max_candle_window: None,
     }
 }
 

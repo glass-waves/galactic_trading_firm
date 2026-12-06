@@ -1,0 +1,132 @@
+{
+ "disable": [
+  "reject_1m_noise",
+  "window_5m_thrust",
+  "window_candle_reversal",
+  "window_strong_core",
+  "trailing_stop_atr",
+  "hard_stop",
+  "max_hold",
+  "breakeven",
+  "sizing_vol",
+  "reject_1m_noise_short",
+  "window_5m_thrust_short",
+  "window_strong_core_short"
+ ],
+ "indicators": [
+  {
+   "instance_id": "or_5m",
+   "indicator_type": "opening_range",
+   "timescale": "OneMinute",
+   "weight": 0.0,
+   "enabled": true,
+   "params": {
+    "range_minutes": 5
+   }
+  },
+  {
+   "instance_id": "or_rel",
+   "indicator_type": "opening_range_relative",
+   "timescale": "OneMinute",
+   "weight": 0.0,
+   "enabled": true,
+   "params": {
+    "range_minutes": 5,
+    "lookback_sessions": 20,
+    "min_sessions": 15,
+    "scale": 2.0
+   }
+  }
+ ],
+ "actions": [
+  {
+   "instance_id": "window_orb_long",
+   "action_type": "entry_window",
+   "phase": "Entry",
+   "priority": 5,
+   "enabled": true,
+   "params": {
+    "name": "orb in play long",
+    "direction": "long",
+    "conditions": [
+     {
+      "type": "indicator_min",
+      "instance_id": "or_5m",
+      "min_score": 0.5
+     },
+     {
+      "type": "indicator_min",
+      "instance_id": "or_rel",
+      "min_score": 1.0
+     }
+    ],
+    "entry_after": "09:35",
+    "entry_before": "10:30",
+    "exit_overrides": {
+     "force_exit_by": "15:55",
+     "max_hold_ms": 23400000,
+     "score_exit_threshold": -2.0
+    }
+   }
+  },
+  {
+   "instance_id": "window_orb_short",
+   "action_type": "entry_window",
+   "phase": "Entry",
+   "priority": 5,
+   "enabled": true,
+   "params": {
+    "name": "orb in play short",
+    "direction": "short",
+    "conditions": [
+     {
+      "type": "indicator_max",
+      "instance_id": "or_5m",
+      "max_score": -0.5
+     },
+     {
+      "type": "indicator_min",
+      "instance_id": "or_rel",
+      "min_score": 1.0
+     }
+    ],
+    "entry_after": "09:35",
+    "entry_before": "10:30",
+    "exit_overrides": {
+     "force_exit_by": "15:55",
+     "max_hold_ms": 23400000,
+     "score_exit_threshold": -2.0
+    }
+   }
+  },
+  {
+   "instance_id": "orb_stop",
+   "action_type": "opening_range_stop",
+   "phase": "Exit",
+   "priority": 1,
+   "enabled": true,
+   "params": {
+    "range_minutes": 5
+   }
+  }
+ ],
+ "session": {
+  "no_new_entries_after": "10:30",
+  "force_exit_by": "15:55",
+  "max_concurrent_positions": 3,
+  "max_position_pct": 0.36,
+  "warmup_days": 32,
+  "max_candle_window": 8200
+ },
+ "tickers": [
+  "AAPL",
+  "AMD",
+  "AMZN",
+  "AVGO",
+  "META",
+  "MSFT",
+  "NFLX",
+  "NVDA",
+  "TSLA"
+ ]
+}

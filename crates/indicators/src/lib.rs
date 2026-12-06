@@ -49,6 +49,7 @@ pub fn default_indicator_registry() -> IndicatorRegistry {
     reg.register("session_remaining", custom::position_context::session_remaining_factory);
     reg.register("relative_volume", custom::rvol::rvol_factory);
     reg.register("opening_range", custom::session_signals::opening_range_factory);
+    reg.register("opening_range_relative", custom::session_signals::opening_range_relative_factory);
     reg.register("gap", custom::session_signals::gap_factory);
     reg.register("hourly_trend", custom::session_signals::hourly_trend_factory);
     reg.register("session_clock", custom::session_signals::session_clock_factory);

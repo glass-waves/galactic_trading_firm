@@ -1,5 +1,6 @@
 pub mod atr_trailing_stop;
 pub mod fixed_pct_stop;
+pub mod opening_range_stop;
 pub mod max_hold_timeout;
 pub mod profit_trailing_stop;
 pub mod session_close;

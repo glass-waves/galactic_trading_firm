@@ -1,0 +1,20 @@
+{
+ "name": "r5/orb_inplay_mega9",
+ "config_id": 12,
+ "patches": [
+  "research/lab/patches/r5/orb_inplay_mega9.json"
+ ],
+ "args": [],
+ "tickers": "AAPL,AMD,AMZN,AVGO,META,MSFT,NFLX,NVDA,TSLA",
+ "lookback": 32,
+ "capital": 10000,
+ "sizing": [
+  "--sizing-fraction",
+  "0.36",
+  "--max-position-pct",
+  "0.36",
+  "--cross-index",
+  "SPY"
+ ],
+ "note": "round 5 engine study of pretest c27/c28: stocks-in-play ORB (first-5-min range >= 2x trailing-20 median; break of the 5-min range within 09:35-10:30; stop = range far side; exit 15:55), 9 mega caps, 36 % per position, 3 slots, warm-up 32 d, 1m window 8200. pre-registered in research/round5/R5_ENGINE_STUDY.md"
+}

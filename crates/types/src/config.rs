@@ -170,6 +170,13 @@ pub struct SessionConfig {
     /// absent from (and not written into) blobs that do not set it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warmup_days: Option<u32>,
+
+    /// 1-minute candles each engine keeps per ticker (`None` = 200, about 3.3 hours). a book whose
+    /// indicators read several sessions of 1-minute bars (`opening_range_relative`: 20 sessions ≈ 8,000)
+    /// sets it; the trader's per-book builder and the backtest's aggregator both use it, so live and
+    /// replay see the same window. absent from (and not written into) blobs that do not set it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_candle_window: Option<usize>,
 }
 
 impl SessionConfig {
@@ -432,6 +439,7 @@ mod tests {
                 max_daily_loss_pct: None,
                 max_position_pct: None,
                 warmup_days: None,
+                max_candle_window: None,
             },
             ticker_overrides: HashMap::new(),
         };

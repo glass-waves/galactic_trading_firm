@@ -103,6 +103,99 @@ pub fn opening_range_factory(config: &IndicatorConfig) -> Box<dyn Indicator> {
     Box::new(OpeningRange { range_minutes: range_minutes.max(2), timescale: config.timescale })
 }
 
+// ── opening range, relative to recent sessions ─────────────────────────────────
+
+/// today's opening range (first `range_minutes` of the session, as % of the open) relative to the
+/// median of the same over the previous `lookback_sessions` sessions found in the 1-minute window —
+/// the "stock in play" gate of round 5 (research/round5/RESULTS.md): a wide opening range relative to
+/// the name's own recent opens. score = clamp((ratio − 1) / (scale − 1), −1, 1), so with `scale` 2 a
+/// ratio of 2× scores 1.0 (an `indicator_min 1.0` condition is "today's range ≥ 2× the median").
+/// `None` until today's range is complete or with fewer than `min_sessions` past sessions in the
+/// window; the book must set `session.max_candle_window` large enough (≈ 390 × (lookback + 1)).
+pub struct OpeningRangeRelative {
+    range_minutes: usize,
+    lookback_sessions: usize,
+    min_sessions: usize,
+    scale: f64,
+}
+
+impl OpeningRangeRelative {
+    /// first-`range_minutes` range as a fraction of the session open, per eastern date in the window.
+    fn ranges_by_session(&self, candles: &[Candle]) -> Vec<(NaiveDate, f64)> {
+        let mut out: Vec<(NaiveDate, f64)> = Vec::new();
+        let mut i = 0;
+        while i < candles.len() {
+            let d = et_date(candles[i].timestamp);
+            let mut j = i;
+            while j < candles.len() && et_date(candles[j].timestamp) == d {
+                j += 1;
+            }
+            let bars: Vec<&Candle> = candles[i..j].iter().filter(|c| et_minutes(c.timestamp) >= SESSION_OPEN_MIN).collect();
+            if bars.len() >= self.range_minutes {
+                let r = &bars[..self.range_minutes];
+                let hi = r.iter().map(|c| c.high).fold(f64::MIN, f64::max);
+                let lo = r.iter().map(|c| c.low).fold(f64::MAX, f64::min);
+                let open = r[0].open;
+                if hi > lo && open > 0.0 {
+                    out.push((d, (hi - lo) / open));
+                }
+            }
+            i = j;
+        }
+        out
+    }
+}
+
+impl Indicator for OpeningRangeRelative {
+    fn name(&self) -> &str {
+        "opening_range_relative"
+    }
+    fn timescale(&self) -> Timescale {
+        Timescale::OneMinute
+    }
+    fn min_lookback(&self) -> usize {
+        self.range_minutes
+    }
+    fn compute(&self, market: &MarketState) -> Option<IndicatorOutput> {
+        let candles = market.candles.get(&Timescale::OneMinute)?;
+        let today = et_date(candles.last()?.timestamp);
+        let ranges = self.ranges_by_session(candles);
+        let (last_d, today_r) = *ranges.last()?;
+        if last_d != today {
+            return None;
+        }
+        let mut past: Vec<f64> = ranges[..ranges.len() - 1].iter().rev().take(self.lookback_sessions).map(|(_, r)| *r).collect();
+        if past.len() < self.min_sessions {
+            return None;
+        }
+        past.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let mid = past.len() / 2;
+        let median = if past.len() % 2 == 1 { past[mid] } else { (past[mid - 1] + past[mid]) / 2.0 };
+        if !(median > 0.0) {
+            return None;
+        }
+        let ratio = today_r / median;
+        let score = ((ratio - 1.0) / (self.scale - 1.0)).clamp(-1.0, 1.0);
+        let mut metadata = HashMap::new();
+        metadata.insert("ratio".to_string(), ratio);
+        metadata.insert("today_range_pct".to_string(), 100.0 * today_r);
+        metadata.insert("median_range_pct".to_string(), 100.0 * median);
+        metadata.insert("sessions".to_string(), past.len() as f64);
+        Some(IndicatorOutput { score, raw_value: ratio, metadata })
+    }
+}
+
+pub fn opening_range_relative_factory(config: &IndicatorConfig) -> Box<dyn Indicator> {
+    let u = |k: &str, d: u64| config.params.get(k).and_then(|v| v.as_u64()).unwrap_or(d) as usize;
+    let lookback = u("lookback_sessions", 20).max(1);
+    Box::new(OpeningRangeRelative {
+        range_minutes: u("range_minutes", 5).max(2),
+        lookback_sessions: lookback,
+        min_sessions: u("min_sessions", 15).clamp(1, lookback),
+        scale: config.params.get("scale").and_then(|v| v.as_f64()).filter(|s| *s > 1.0).unwrap_or(2.0),
+    })
+}
+
 // ── gap ────────────────────────────────────────────────────────────────────────
 
 /// overnight gap: today's first session open vs the previous session's last close,
@@ -253,6 +346,37 @@ mod tests {
             spread: 0.0, session_vwap: last.close, session_volume: 0.0, position_context: None, session_progress: None,
             entries_blocked: false, total_deployed_capital: None, total_initial_capital: None, index_return: None, cross_ticker_correlation: None, cross: None,
         }
+    }
+
+    #[test]
+    fn opening_range_relative_compares_today_with_the_median_of_past_sessions() {
+        // 20 past sessions (2024-05-06 .. 2024-05-31 weekdays) with a 1.0 % first-3-min range, then today at 2.0 %
+        let mut c = Vec::new();
+        let mut day = chrono::NaiveDate::from_ymd_opt(2024, 5, 6).unwrap();
+        let mut sessions = 0;
+        while sessions < 20 {
+            if day.weekday().num_days_from_monday() < 5 {
+                for i in 0..3u32 { c.push(bar(2024, day.month(), day.day(), 13, 30 + i, 100.0, 100.6, 99.6, 100.0)); }
+                sessions += 1;
+            }
+            day = day.succ_opt().unwrap();
+        }
+        let ind = OpeningRangeRelative { range_minutes: 3, lookback_sessions: 20, min_sessions: 15, scale: 2.0 };
+        let mut today = c.clone();
+        today.extend([bar(2024, 6, 3, 13, 30, 100.0, 101.0, 99.0, 100.0), bar(2024, 6, 3, 13, 31, 100.0, 101.0, 99.0, 100.0)]);
+        assert!(ind.compute(&ms(today.clone())).is_none(), "today's range not complete");
+        today.push(bar(2024, 6, 3, 13, 32, 100.0, 101.0, 99.0, 100.5));
+        let out = ind.compute(&ms(today.clone())).unwrap();
+        assert!((out.raw_value - 2.0).abs() < 1e-9, "ratio {}", out.raw_value);
+        assert!((out.score - 1.0).abs() < 1e-9, "score {}", out.score);
+        assert_eq!(out.metadata["sessions"], 20.0);
+        // the same past with a quiet today scores 0 (ratio 1)
+        let mut quiet = c.clone();
+        for i in 0..3u32 { quiet.push(bar(2024, 6, 3, 13, 30 + i, 100.0, 100.6, 99.6, 100.0)); }
+        assert!(ind.compute(&ms(quiet)).unwrap().score.abs() < 1e-9);
+        // too few past sessions → None
+        let few = OpeningRangeRelative { range_minutes: 3, lookback_sessions: 20, min_sessions: 25, scale: 2.0 };
+        assert!(few.compute(&ms(today)).is_none());
     }
 
     #[test]
