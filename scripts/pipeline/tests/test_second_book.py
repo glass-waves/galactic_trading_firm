@@ -77,9 +77,33 @@ def sb_metrics(**kw):
             "own_bootstrap": {"n_days": 1000, "pnl": 900.0, "p_le_0": 0.01,
                               "quantiles": [[q, (120.0 if q < 0.5 else 1500.0)] for q in metrics.PAIRED_QUANTILES]},
             "daily_corr": 0.05, "live_sharpe": 1.9, "pooled_sharpe": 2.0, "live_dd": -300.0, "pooled_dd": -310.0,
+            "live_daily_sd": 30.0, "cand_daily_sd": 30.0, "vol_scale": 1.0, "vol_matched_fraction": 0.36,
+            "pooled_sharpe_matched": 2.0, "pooled_dd_matched": -310.0,
             "overlap": {"overlapping": 2, "n": 120, "share": 0.0167}, "ex_best_year": None, "baseline_tag": "live_25"}
     base.update(kw)
     return {"pf": 1.5, "n": 150, "years": {"2022": {"pnl": 100.0}}, "second_book": base}
+
+
+class VolMatchedSizing(unittest.TestCase):
+    """standing rule 2026-12-06: the pooled checks size the candidate to the live book's daily sd (cap 0.36)."""
+
+    def test_high_vol_uncorrelated_book_is_scaled_down_and_trades_are_untouched(self):
+        days = [f"2024-{m:02d}-15" for m in range(1, 13)] + [f"2025-{m:02d}-15" for m in range(1, 7)]
+        live = [t(d, "NVDA", "short", "14:35", 20.0 if i % 2 else -10.0) for i, d in enumerate(days)]
+        big = [t(d, "QQQ", "long", "18:00", 120.0 if i % 3 else -90.0) for i, d in enumerate(days)]   # 6x the live book's swings
+        sb = metrics.second_book_from_rows(big, live, days)
+        self.assertLess(sb["vol_scale"], 0.5)
+        self.assertAlmostEqual(sb["vol_matched_fraction"], 0.36 * sb["vol_scale"], places=3)
+        self.assertEqual(sb["own"]["n"], len(big), "sizing never changes the trade record")
+        self.assertGreaterEqual(sb["pooled_dd_matched"], sb["pooled_dd"], "matched size cannot deepen the pooled drawdown")
+        quiet = [t(d, "QQQ", "long", "18:00", 2.0 if i % 3 else -1.0) for i, d in enumerate(days)]
+        sb2 = metrics.second_book_from_rows(quiet, live, days)
+        self.assertEqual(sb2["vol_scale"], 1.0, "a calmer book is never scaled up past 36 %")
+
+    def test_gate_uses_the_matched_line(self):
+        m = sb_metrics(pooled_sharpe=1.5, pooled_sharpe_matched=2.1, pooled_dd=-500.0, pooled_dd_matched=-305.0, vol_matched_fraction=0.15)
+        r = gates.second_book(m, baseline={"pf": 1.8}, cells_scanned=1)
+        self.assertTrue(r["pass"], gates.failed_names(r))
 
 
 class SecondBookGate(unittest.TestCase):
@@ -95,8 +119,8 @@ class SecondBookGate(unittest.TestCase):
             "worst_year_from_2023": dict(min_year_pnl=-301.0),
             "trades_from_2023": dict(own={"pnl": 900.0, "n": 99, "pf": 1.45, "dd": -200.0}),
             "daily_corr_with_live": dict(daily_corr=0.51),
-            "pooled_sharpe_not_lower": dict(pooled_sharpe=1.89),
-            "pooled_max_dd": dict(pooled_dd=-331.0),
+            "pooled_sharpe_not_lower": dict(pooled_sharpe=1.89, pooled_sharpe_matched=1.89),
+            "pooled_max_dd": dict(pooled_dd=-331.0, pooled_dd_matched=-331.0),
             "overlap_with_live": dict(overlap={"overlapping": 13, "n": 120, "share": 0.1083}),
         }
         for name, kw in cases.items():

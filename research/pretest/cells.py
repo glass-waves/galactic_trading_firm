@@ -1228,3 +1228,13 @@ CELLS.append(
                    "grid": [{"kind": "range", "mult": 2}, {"kind": "range", "mult": 3}]}],
      "verdict_fn": r4_bar(100), "verdict": cell_verdict,
      "extra": pooled_control([(f"SIP range-gated ORB mult 2 vs ungated ORB on random sessions, {SIP10}", SIP10.split("+"), orb_in_play_nofvol, {"kind": "range", "mult": 2}, orb_any_day)])})
+
+# c29 (round 6, R6-3): the c27 range gate on the index ETFs — closure cell. pre-registered 2026-12-06 (research/round6/PROPOSAL.md):
+# mult 2 only; expectation: dead (an ETF's opening range is rarely 2x its median and the break has no single-name catalyst).
+CELLS.append(
+    {"id": "c29_orb_in_play_range_etf", "anomaly": "R6-3 — range-gated ORB (c27 rule) on SPY/QQQ/IWM: closure cell",
+     "instruments": INDEX3,
+     "kill_text": "r4 bar on mult 2 per instrument; expectation written first: dead. truncated at 2025-06-30",
+     "variants": [{"name": "ORB gated on first-5-min range >= 2x trailing-20 median, stop other side, exit close", "rule": orb_in_play_nofvol,
+                   "grid": [{"kind": "range", "mult": 2}]}],
+     "verdict_fn": r4_bar(100), "verdict": cell_verdict})

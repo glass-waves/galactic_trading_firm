@@ -1,0 +1,21 @@
+{
+ "name": "r6/orb_inplay_fresh15",
+ "config_id": 12,
+ "patches": [
+  "research/lab/patches/r6/orb_inplay_fresh15.json"
+ ],
+ "args": [],
+ "tickers": "BRK.B,JNJ,WMT,C,PANW,BKNG,NOW,LRCX,ACN,TMUS,CRWD,AMGN,BMY,COP,IBM",
+ "lookback": 32,
+ "capital": 10000,
+ "bars_dir": "data/bars_iex_r6",
+ "sizing": [
+  "--sizing-fraction",
+  "0.36",
+  "--max-position-pct",
+  "0.36",
+  "--cross-index",
+  "SPY"
+ ],
+ "note": "round 6 R6-1: the R5 ORB-in-play rule unchanged (threshold 2x, 09:35-10:30, stop far side, flat 15:55, 36 %, 3 slots, warm-up 32) on 15 fresh liquid names chosen by 2022-2024 dollar volume among the PEAD fresh-50 (research/round6/PROPOSAL.md); IEX bars fetched for 2022-01-01..2025-06-30 only into data/bars_iex_r6; replication at its own alpha + pooled gate"
+}

@@ -154,7 +154,8 @@ def fmt_second_book(j: dict) -> str:
     g, sb = j["gate"], j["second_book"]
     lines = [f"## {j['ref']} vs {j['base']} — second-book gate on `{j['window']}`: **{'PASS' if g['pass'] else 'FAIL'}**",
              f"own {sb['own']['pnl']:+.0f} / {sb['own']['n']} / PF {sb['own']['pf']:.2f} · 2× costs PF {sb['pf_2x_costs']:.2f} · "
-             f"corr {sb['daily_corr']:+.2f} · pooled Sharpe {sb['pooled_sharpe']:.2f} vs live {sb['live_sharpe']:.2f} · pooled dd {sb['pooled_dd']:+.0f} vs {sb['live_dd']:+.0f}", ""]
+             f"corr {sb['daily_corr']:+.2f} · pooled Sharpe {sb['pooled_sharpe']:.2f} vs live {sb['live_sharpe']:.2f} · pooled dd {sb['pooled_dd']:+.0f} vs {sb['live_dd']:+.0f}",
+             f"vol-matched size {sb.get('vol_matched_fraction', 0.36):.3f} (candidate sd {sb.get('cand_daily_sd')} vs live {sb.get('live_daily_sd')}): pooled Sharpe {sb.get('pooled_sharpe_matched', sb['pooled_sharpe']):.2f} · pooled dd {sb.get('pooled_dd_matched', sb['pooled_dd']):+.0f}", ""]
     for c in g["checks"]:
         lines.append(f"- {'ok  ' if c['ok'] else 'FAIL'} {c['name']} = {c['value']} ({c['threshold']})")
     return "\n".join(lines)

@@ -280,6 +280,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-06 (night) — `second-book` gate: volatility-matched sizing rule for the pooled checks (0.36 × sd ratio, cap 0.36; owner-approved); round 6 under way (`research/round6/`): c29 ETF closure dead, R5 ORB book re-scored at the matched size, fresh-15 ORB replication in flight.
 - 2026-12-06 (later) — engine: `opening_range_relative` indicator, `opening_range_stop` exit, `session.max_candle_window`; the round-5 ORB-in-play book (`research/round5/R5_ENGINE_STUDY.md`) pre-registered and run on train (+2,589 / 413 / PF 1.24); one holdout look taken as approved. no book enabled.
 - 2026-12-06 — plumbing item logged (`docs/dev/books_trader_notes.md`): two orphan adoptions in October cost the primary −$292 and were the whole live-vs-replay gap; the EOD review reports adoption P&L on its own line. round 5 under way (`research/round5/`).
 - 2026-12-05 (later) — `second-book` gate (§3.3): the plan's criteria for a strategy that runs as its own book — own record from 2023, 2× costs, per-year, 100-trade floor, Šidák on the book's own day-bootstrapped P&L, correlation / pooled Sharpe / pooled drawdown vs the live book, overlap rule; `judge.py --second-book` applies it to lab runs. round 3 re-judged with it: same two fails.

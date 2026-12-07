@@ -618,6 +618,7 @@ SECOND_BOOK_START_YEAR = "2023"           # the record that counts: 2022 is repo
 SECOND_BOOK_EXTRA_BPS = 3.0               # the second helping of costs: another 3 bps per side ...
 SECOND_BOOK_EXTRA_PER_SHARE = 0.005       # ... and another half-spread per side
 SECOND_BOOK_OVERLAP_SECONDS = 300         # a trade that opens within 5 min of a live trade, same symbol + direction, is the same move
+SECOND_BOOK_BASE_FRACTION = 0.36         # the research sizing every candidate is swept at (36 % of the book per position)
 
 
 def _parse_ts(s: str) -> dt.datetime | None:
@@ -705,6 +706,18 @@ def second_book_from_rows(rows: list[dict], base_rows: list[dict], session_list:
     cand_s = daily_series(cut, days)
     base_s = daily_series(base_cut, days)
     pooled_s = {d: round(cand_s[d] + base_s[d], 2) for d in days}
+    # volatility-matched sizing (standing rule, owner 2026-12-06): the pooled checks size the candidate so its daily P&L sd
+    # on this window equals the live book's — per-position fraction = 0.36 x (live sd / candidate sd), capped at 0.36. this
+    # rescales the series, never the trades: PF, bps, years, correlation and overlap are unaffected. both lines are reported.
+    def _sd(s):
+        v = list(s.values()); n = len(v)
+        if n < 2:
+            return 0.0
+        m = sum(v) / n
+        return math.sqrt(sum((x - m) ** 2 for x in v) / n)
+    live_sd, cand_sd = _sd(base_s), _sd(cand_s)
+    vol_scale = min(1.0, live_sd / cand_sd) if cand_sd > 0 and live_sd > 0 else 1.0
+    matched_s = {d: round(cand_s[d] * vol_scale + base_s[d], 2) for d in days}
     by_year = {y: stats([r for r in cut if yr(r) == y]) for y in years}
     pnl2x = pnl_at_double_costs(cut)
     gw2, gl2 = sum(v for v in pnl2x if v > 0), -sum(v for v in pnl2x if v < 0)
@@ -722,6 +735,9 @@ def second_book_from_rows(rows: list[dict], base_rows: list[dict], session_list:
         "daily_corr": pearson_corr(cand_s, base_s),
         "live_sharpe": annualised_sharpe(base_s), "pooled_sharpe": annualised_sharpe(pooled_s),
         "live_dd": drawdown_on_series(base_s), "pooled_dd": drawdown_on_series(pooled_s),
+        "live_daily_sd": round(live_sd, 2), "cand_daily_sd": round(cand_sd, 2), "vol_scale": round(vol_scale, 4),
+        "vol_matched_fraction": round(SECOND_BOOK_BASE_FRACTION * vol_scale, 4),
+        "pooled_sharpe_matched": annualised_sharpe(matched_s), "pooled_dd_matched": drawdown_on_series(matched_s),
         "overlap": overlap_share(cut, base_cut),
         "ex_best_year": ex_best_year_pf(cut) if cut and all("year" in r for r in cut) else None,
         "full_record": stats(rows),

@@ -96,7 +96,7 @@ capital; ≥ 100 trades (a statistical floor, never a target); the day bootstrap
 90 % level Šidák-adjusted for `cells_scanned` (this is where multiplicity is paid); daily correlation with the live book
 ≤ 0.5; pooled (live + candidate) daily Sharpe not lower than the live book alone and pooled drawdown no more than 10 %
 deeper; ≤ 10 % of its trades opening within 5 min of a live trade in the same symbol and direction (a split or a
-re-entry is not a new strategy). `scripts/lab/judge.py --second-book SPEC --window holdout --cells-scanned N` applies
+re-entry is not a new strategy). **sizing rule (owner-approved 2026-12-06):** the pooled Sharpe / drawdown checks size the candidate so its daily P&L sd on the window equals the live book's — per-position fraction = 0.36 × (live sd ÷ candidate sd), capped at 0.36 — computed from the window's trades, applied identically to every candidate, never per-cell; the 36 % line is reported beside it, and PF / bps / years / correlation / overlap are unaffected because sizing rescales the series, not the trades. `scripts/lab/judge.py --second-book SPEC --window holdout --cells-scanned N` applies
 the identical gate to lab runs, so a round's verdict and the lane's agree (round 3 checked: both cells fail the same
 checks). `standalone-strategy` below stays for history; new second books use `second-book`.
 
