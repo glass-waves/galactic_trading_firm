@@ -79,3 +79,19 @@ Sharpe-neutral to the portfolio at the volatility-matched size (0.157), drawdown
 P&L recoverable with a broker stop order if it ever enters the paper lane. the programme's candidates are unchanged: PEAD
 (waiting on `SEC_USER_AGENT`) and this book — both for the owner's two held decisions, neither "strong" by the bar.
 programme cell count **135**.
+
+## R6-5 — pre-registration (2026-12-06, before any SIP bar is fetched): the fresh-15 ORB rerun on SIP historical bars
+
+owner: "separate thin IEX data from no edge." same 15 names (BRK.B JNJ WMT C PANW BKNG NOW LRCX ACN TMUS CRWD AMGN BMY COP IBM),
+same rule, threshold 2×, same sizing (36 %, 3 slots), warm-up 32, 1m window 8,200, train window only; consolidated (SIP) 1-minute
+bars fetched for 2022-01-01 → 2025-06-30 into `data/bars_sip_r6` (free historical plan; SPY SIP copied for the session list and
+the cross index). the pretest equivalent is c28 (SIP twin of c27 on the mega caps), which agreed with IEX there.
+
+**expectation, written now:** SIP removes the coverage artefact, so the signal count should fall from 23 a month toward the
+mega caps' 8–10 (the "first five minutes" become five real minutes and the relative range stops being inflated by gaps). if the
+IEX result was *data*, PF should rise to 1.10–1.25 with the calm names near flat; if it was *no edge on calm names*, PF stays
+≤ 1.05 with IBM / TMUS / BKNG / BMY still losing and CRWD / ACN carrying what profit there is. my call: **PF 1.00–1.15, 8–12 trades
+a month, 2 of 4 years positive** — the second case, i.e. the in-play effect is confined to high-beta names. a PF ≥ 1.3 here would
+reverse round 6's conclusion and would itself warrant a look for a mistake. judged as before: replication at its own alpha plus the
+pooled gate at the programme count (135; this cell is the same hypothesis on the same names with cleaner data, so it does not add
+to the count — stated here so it is not argued later).
