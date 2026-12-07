@@ -1,0 +1,21 @@
+{
+ "name": "r6/orb_inplay_fresh15_sip",
+ "config_id": 12,
+ "patches": [
+  "research/lab/patches/r6/orb_inplay_fresh15.json"
+ ],
+ "args": [],
+ "tickers": "BRK.B,JNJ,WMT,C,PANW,BKNG,NOW,LRCX,ACN,TMUS,CRWD,AMGN,BMY,COP,IBM",
+ "lookback": 32,
+ "capital": 10000,
+ "bars_dir": "data/bars_sip_r6",
+ "sizing": [
+  "--sizing-fraction",
+  "0.36",
+  "--max-position-pct",
+  "0.36",
+  "--cross-index",
+  "SPY"
+ ],
+ "note": "R6-5: the fresh-15 ORB rule unchanged, on consolidated (SIP) 1m bars fetched 2022-01-01..2025-06-30 into data/bars_sip_r6; pre-registered in research/round6/RESULTS.md (thin IEX data vs no edge)"
+}
