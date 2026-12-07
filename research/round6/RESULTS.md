@@ -95,3 +95,24 @@ a month, 2 of 4 years positive** — the second case, i.e. the in-play effect is
 reverse round 6's conclusion and would itself warrant a look for a mistake. judged as before: replication at its own alpha plus the
 pooled gate at the programme count (135; this cell is the same hypothesis on the same names with cleaner data, so it does not add
 to the count — stated here so it is not argued later).
+
+## R6-5 — result (lab, train, SIP bars, 2026-12-06 21:38–23:19 PT): cleaner data, still no edge on calm names
+
+| | expectation (above) | actual (SIP) | for reference: IEX (R6-1) |
+|---|---|---|---|
+| trades / month | 8–12 | **15.4** (645 trades) | 23.3 (977) |
+| P&L / PF (house) | 1.00–1.15 | **+361 / PF 1.02**, 2× costs 0.92, sign-flip p 0.43, PF ci90 [0.86, 1.24] | −1,677 / 0.93 |
+| years | 2 of 4 positive | 2022 +878 (1.23) · 2023 +384 (1.10) · **2024 −609 (0.87)** · 2025h1 −292 (0.91) — 2 of 4; ex-best-year PF 0.95 | 2 of 4 |
+| names | CRWD / ACN carry; IBM / TMUS / BKNG / BMY still lose | **CRWD +1,471, PANW +840, COP +504, ACN +303, LRCX +185, BRK.B +151** positive; **IBM −739, TMUS −788, BKNG −351, BMY −343, AMGN −325, C −319** | 3 of 15 positive |
+| sides | — | long +574 / 333 (1.08); short −213 / 312 (0.97) | long 1.02, short 0.84 |
+| exits | — | 130 stops −9,380; 515 to the close +9,740 (20 % stopped vs 26 % on IEX) | 258 stops |
+| gate (135 cells; matched size 0.156) | fail | **FAIL** — PF, 2× costs, years, worst year, Šidák, pooled Sharpe 1.24 vs 1.68, pooled dd; passes trades, corr +0.07, overlap | fail |
+
+**reading, by the pre-registration:** the expectation held (PF 1.02 against the written 1.00–1.15; 2 of 4 years). consolidated
+bars removed about a third of the IEX signals and lifted PF from 0.93 to 1.02, so thin data was *part* of the IEX failure — but
+even on clean data the rule is break-even on these names after costs and loses from 2024. the names that pay are the
+high-volatility ones (CRWD, PANW, COP, LRCX; ACN and BRK.B modestly); the calm large caps (IBM, TMUS, BMY, AMGN, C, JNJ) lose on
+both venues. **the opening-range-in-play edge is a high-beta effect, not a general "stock in play" effect.** the 9-name book stays
+"real but thin, not transferable". an absolute-range or volatility floor on the universe would be a new rule (tuning after the
+fact) and is only noted for a possible future pre-registration; it is not run. round 6 is closed; programme cell count stays
+**135** (this cell is the same hypothesis on the same names with cleaner data, as stated in the pre-registration).
