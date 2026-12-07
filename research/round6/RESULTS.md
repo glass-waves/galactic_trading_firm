@@ -50,3 +50,32 @@ enters the paper lane. the pretest's intrabar fill at the exact level is itself 
 an ETF's opening range is rarely twice its own median (one signal a month), and the QQQ number is three trades.
 
 ## R6-1 — ORB on 15 fresh liquid names: in flight (bars fetched for 2022-01 → 2025-06-30 only; lab on train). result appended below when done.
+
+## R6-1 — ORB in play on 15 fresh liquid names (lab, train, 2026-12-06 20:05–20:57 PT): **the edge did not replicate**
+
+| | expectation (PROPOSAL, written first) | actual |
+|---|---|---|
+| trades | 4–7 a month (calm names clear 2× less often) | **977 (23.3 a month)** — far more, not fewer: on thin IEX coverage (BKNG ≈ 50 minutes a session, NOW ≈ 160, BRK.B ≈ 190) the "first five bars" span more clock time and the relative range is noisy, so the gate fires often and the stop sits close |
+| P&L / PF | PF 1.10–1.30 | **−1,677 / PF 0.93**, 2× costs 0.83, sign-flip p 0.80, PF ci90 [0.80, 1.08] |
+| years | 2 of 3 gated years positive | 2022 −797 · 2023 +180 · 2024 **−1,157** · 2025h1 +96 — a losing 2024 is the pre-registered "not an in-play effect" signal |
+| names | — | **CRWD +2,320 (PF 2.41), ACN +737, WMT +355** positive; the other twelve lose, worst BKNG −1,271 (PF 0.33), IBM −956, TMUS −945, BMY −694 |
+| sides | — | long +243 / 500 (PF 1.02); short **−1,920 / 477** (0.84) |
+| exits | — | 258 stops −15,609; 719 to the close +13,932 — the stop-to-close ratio is 2.3× the mega caps' |
+| corr with row 25 / overlap | ≈ 0 | +0.08 / 0 % — uncorrelated, and irrelevant |
+| gate (135 cells; matched size 0.150) | expected to fail Šidák + dd | fails everything but trades, correlation and overlap; pooled Sharpe 0.84 vs 1.68 |
+
+**reading, by the pre-registration:** PF < 1.05 and a losing 2024 → the opening-range-in-play edge is a **high-beta tech /
+mega-cap effect, not a general "stock in play" effect**, and the 9-name book keeps its "thin" label. the three names that worked
+are the three high-volatility ones (CRWD, ACN; WMT is the exception). the mechanism is visible in the exits: on a calm name a
+"2× its own median" range is still small in dollars, the stop at the far side is a few basis points away, and 26 % of trades
+are stopped at a cost that the winners cannot cover. two caveats, neither of which rescues the cell: (a) IEX minute coverage on
+these names is thin enough to distort the first-five-minute range — a SIP-bar version (free historical bars, the c28 pattern) would
+separate "data too thin" from "no edge", and is the one follow-up worth pre-registering; (b) an absolute-range floor would be a
+new rule, i.e. tuning, and is only noted here for a future pre-registration, not run.
+
+## where round 6 leaves the ORB book
+real on the nine mega caps (train 1.24, holdout 1.28, uncorrelated), **not transferable** to fresh liquid names as specified,
+Sharpe-neutral to the portfolio at the volatility-matched size (0.157), drawdown rule still failing, and about a quarter of its
+P&L recoverable with a broker stop order if it ever enters the paper lane. the programme's candidates are unchanged: PEAD
+(waiting on `SEC_USER_AGENT`) and this book — both for the owner's two held decisions, neither "strong" by the bar.
+programme cell count **135**.
