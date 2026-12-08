@@ -41,3 +41,42 @@ around the core's best (N10 m3 mid_rest, 1.5 a month): 2.12–2.68 on 55–68 tr
   trades. the whole grid is inside what 201 looks at noise could produce by the programme's own standard.
 - against the written expectation (train PF 1.5–1.7, 6–8 a month, soft plateau, Šidák ≤ 0): PF 1.60 ✓, 11 a month (more than
   expected — N3 was not where I expected the gain), plateau ✓, Šidák ≤ 0 ✓.
+
+## validation — data fact learned after the pre-registration, before any validation number was seen
+Alpaca's IEX history starts **2020-07-27**: the IEX validation series covers 17 months (2020-07 → 2021-12), the SIP series the
+full three years (2019-01 → 2021-12). handling, fixed now: **the keep bar (PF ≥ 1.4, ≥ 2 of 3 years positive) is read on the
+SIP series**, the only one that spans three years; the IEX run on its 17-month overlap is the venue check and must not
+contradict it. both run once, now.
+
+## validation result — the chosen cell, once, 2019-01 → 2021-12 (`results/validation_val_sip.json`, `validation_val_iex.json`)
+
+| series | n | trades/mo | PF house | PF 2× | net bps | P&L | by year | 90 % lower bound (single look) |
+|---|---|---|---|---|---|---|---|---|
+| **SIP 2019-01 → 2021-12** (the keep-bar series) | 360 | 10.3 | **0.67** | 0.60 | −34.1 | **−4,376** | 2019 −367 (0.85) · 2020 **−3,036 (0.60)** · 2021 −973 (0.70) — **0 of 3 positive** | −6,902; P(≤ 0) 0.99 |
+| IEX 2020-07-27 → 2021-12 (venue check) | 243 | 6.9 | 0.74 | 0.67 | −22.8 | −1,985 | 2020h2 −1,629 (0.49) · 2021 −356 (0.92) — 0 of 2 | −3,725 |
+
+**keep bar (PF ≥ 1.4, ≥ 2 of 3 years): failed, and not narrowly.** the cell that made PF 1.60 on 468 trades over 2022–25
+loses 34 bps a trade over 2019–21 at the same trade rate, on both venues, in every year — worst in 2020, the year I expected
+an opening-range rule to like. against the written expectation (PF 1.0–1.3, "does not clear 1.4", 20 % chance it does): the
+direction was right, the level was not — the rule is not merely weaker out of sample, it is **inverted**.
+
+## reading
+1. **the ORB-in-play edge on the 9 mega caps is specific to 2022–25.** a rule that is PF 1.47–1.60 for 3½ years and PF 0.67 for the
+   3 years before it, on the same names at the same trade rate, was either fitted to its window (the programme has now looked at
+   this rule family ~70 times on that window: c22/c25/c26/c27/c28, R5, R6, this grid — the Šidák bound said as much) or
+   describes a regime (post-2022 opening dynamics: later liquidity, 0DTE flows) that the 2019–21 tape did not have. neither
+   reading justifies a book. **the 9-name ORB book should be dropped as a candidate** — that is my recommendation; the decision
+   is the owner's.
+2. "honest tweaks" do not get there: every tweak that raised PF above 1.6 did it by trading less (the threshold ramp), the
+   stop placement is worth ≤ 0.04 PF in the harness, and the one tweak that genuinely helped at constant trade count (N3) is
+   the cell that just lost 4,376 on the validation set.
+3. one diagnostic I did **not** run, because the pre-registration allowed exactly one validation look: the book's own base
+   cell (N5 m2) on 2019–21. if the owner wants it, it is a pre-registered one-cell follow-up (expectation now: also ≤ 1.0 —
+   the two cells differ by 17 % of their trades). the validation bars stay in `data/bars_{iex,sip}_val` (untracked).
+4. this is the first time the programme has had a clean out-of-sample window for an intraday candidate, and the candidate
+   failed it outright. that argues for making a pre-2022 validation run a standing step for every future intraday cell that
+   passes the train bar, before any engine work — the bars are free and the run takes seconds.
+
+## state after round 7
+programme cell count **201**. candidates: **PEAD** (open-gap > +3 % hold-10; replication blocked on `SEC_USER_AGENT`);
+the 9-name ORB book — recommended drop (validation PF 0.67). nothing live, nothing enabled.
