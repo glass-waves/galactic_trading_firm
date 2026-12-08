@@ -24,23 +24,23 @@
 
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| c03_hks_halfhour | all 13 half-hours, sign of 40d same-clock mean | AAPL+AMZN+MSFT+NVDA | t=0 | 61865 | -7.6 | 0.63 | 0/5 | -164474 | -165056 | -6348 (0/5) | no |
-|  |  |  | t=1 | 19306 | -8.0 | 0.60 | 0/5 | -53939 | -54316 |  |  |
-|  |  |  | t=2 | 3059 | -5.9 | 0.69 | 0/5 | -6348 | -6666 |  |  |
-| c03_hks_halfhour | first+last half-hour only | AAPL+AMZN+MSFT+NVDA | t=0 | 9516 | -8.5 | 0.72 | 0/5 | -28373 | -28956 | -152 (2/5) | no |
-|  |  |  | t=1 | 3027 | -9.5 | 0.66 | 0/5 | -9978 | -10333 |  |  |
+| c03_hks_halfhour | all 13 half-hours, sign of 40d same-clock mean | AAPL+AMZN+MSFT+NVDA | t=0 | 61917 | -7.6 | 0.63 | 0/5 | -164598 | -165180 | -6379 (0/5) | no |
+|  |  |  | t=1 | 19319 | -8.0 | 0.60 | 0/5 | -53967 | -54344 |  |  |
+|  |  |  | t=2 | 3061 | -6.0 | 0.69 | 0/5 | -6379 | -6697 |  |  |
+| c03_hks_halfhour | first+last half-hour only | AAPL+AMZN+MSFT+NVDA | t=0 | 9524 | -8.5 | 0.72 | 0/5 | -28395 | -28978 | -152 (2/5) | no |
+|  |  |  | t=1 | 3028 | -9.4 | 0.66 | 0/5 | -9977 | -10332 |  |  |
 |  |  |  | t=2 | 546 | -0.9 | 0.96 | 2/5 | -152 | -468 |  |  |
 
 **c03_hks_halfhour: dead** — best tradable on AAPL+AMZN+MSFT+NVDA = first+last half-hour only: -8.5 bps/trade, 0/5 years positive (needs 4); PF 0.72 (needs > 1.3); LOYO -152 (2/5)
 
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| c04_orb5_qqq | OR candle direction, stop other side, 10R target or close | QQQ | or=5,R=10 | 1208 | -2.9 | 0.88 | 1/5 | -1197 | -1702 | -1238 (0/5) | no |
-|  |  |  | or=15,R=10 | 1126 | -1.7 | 0.94 | 1/5 | -701 | -1309 |  |  |
-| c04_orb5_qqq | OR candle direction, stop other side, 10R target or close | SPY | or=5,R=10 | 1224 | -4.6 | 0.73 | 0/5 | -1883 | -2292 | -2115 (0/5) | no |
-|  |  |  | or=15,R=10 | 1211 | -4.7 | 0.78 | 1/5 | -1901 | -2200 |  |  |
+| c04_orb5_qqq | OR candle direction, stop other side, 10R target or close | QQQ | or=5,R=10 | 1209 | -2.9 | 0.88 | 1/5 | -1212 | -1718 | -1249 (0/5) | no |
+|  |  |  | or=15,R=10 | 1127 | -1.8 | 0.94 | 1/5 | -713 | -1321 |  |  |
+| c04_orb5_qqq | OR candle direction, stop other side, 10R target or close | SPY | or=5,R=10 | 1225 | -4.6 | 0.73 | 0/5 | -1889 | -2297 | -2121 (0/5) | no |
+|  |  |  | or=15,R=10 | 1212 | -4.6 | 0.78 | 1/5 | -1894 | -2193 |  |  |
 
-**c04_orb5_qqq: dead** — best tradable on QQQ = OR candle direction, stop other side, 10R target or close: -2.9 bps/trade, 1/5 years positive (needs 4); PF 0.88 (needs > 1.3); LOYO -1238 (0/5)
+**c04_orb5_qqq: dead** — best tradable on QQQ = OR candle direction, stop other side, 10R target or close: -2.9 bps/trade, 1/5 years positive (needs 4); PF 0.88 (needs > 1.3); LOYO -1249 (0/5)
 
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -53,97 +53,97 @@
 
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| c06_gap_fade_fill | fade/continue, exit 10:30 | AAPL+AMZN+MSFT+NVDA | thresh=0.02,exit=60 | 4842 | -7.3 | 0.84 | 0/5 | -12330 | -12859 | -10416 (0/5) | no |
-|  |  |  | thresh=0.015,exit=60 | 4842 | -7.5 | 0.84 | 0/5 | -12649 | -13179 |  |  |
-|  |  |  | thresh=0.01,exit=60 | 4842 | -6.1 | 0.87 | 0/5 | -10416 | -10934 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 10:30 | SPY | thresh=0.02,exit=60 | 1233 | -7.0 | 0.63 | 0/5 | -2876 | -3029 | -2675 (0/5) | no |
-|  |  |  | thresh=0.015,exit=60 | 1233 | -6.4 | 0.65 | 0/5 | -2628 | -2781 |  |  |
-|  |  |  | thresh=0.01,exit=60 | 1233 | -5.6 | 0.69 | 0/5 | -2270 | -2419 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 10:30 | QQQ | thresh=0.02,exit=60 | 1231 | -7.8 | 0.72 | 0/5 | -3272 | -3489 | -2321 (1/5) | no |
-|  |  |  | thresh=0.015,exit=60 | 1231 | -7.7 | 0.72 | 0/5 | -3193 | -3410 |  |  |
-|  |  |  | thresh=0.01,exit=60 | 1231 | -5.6 | 0.79 | 1/5 | -2321 | -2604 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 10:30 | IWM | thresh=0.02,exit=60 | 1231 | -5.0 | 0.83 | 0/5 | -2128 | -2346 | -2508 (0/5) | no |
-|  |  |  | thresh=0.015,exit=60 | 1231 | -5.1 | 0.83 | 0/5 | -2188 | -2401 |  |  |
-|  |  |  | thresh=0.01,exit=60 | 1231 | -6.8 | 0.78 | 0/5 | -2948 | -3160 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 10:30 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | thresh=0.02,exit=60 | 41762 | -8.0 | 0.85 | 0/5 | -116002 | -117208 | -107095 (0/5) | no |
-|  |  |  | thresh=0.015,exit=60 | 41762 | -7.4 | 0.86 | 0/5 | -107095 | -108301 |  |  |
-|  |  |  | thresh=0.01,exit=60 | 41762 | -8.0 | 0.85 | 0/5 | -115955 | -117161 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 11:30 | AAPL+AMZN+MSFT+NVDA | thresh=0.02,exit=120 | 4842 | -8.1 | 0.85 | 0/5 | -13803 | -14454 | -11070 (0/5) | no |
-|  |  |  | thresh=0.015,exit=120 | 4842 | -7.7 | 0.86 | 0/5 | -13125 | -13777 |  |  |
-|  |  |  | thresh=0.01,exit=120 | 4842 | -6.5 | 0.88 | 0/5 | -11070 | -11721 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 11:30 | SPY | thresh=0.02,exit=120 | 1233 | -6.2 | 0.73 | 0/5 | -2493 | -2682 | -2817 (0/5) | no |
-|  |  |  | thresh=0.015,exit=120 | 1233 | -6.1 | 0.73 | 0/5 | -2482 | -2670 |  |  |
-|  |  |  | thresh=0.01,exit=120 | 1233 | -5.3 | 0.77 | 0/5 | -2145 | -2341 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 11:30 | QQQ | thresh=0.02,exit=120 | 1231 | -8.4 | 0.75 | 0/5 | -3542 | -3791 | -3601 (0/5) | no |
-|  |  |  | thresh=0.015,exit=120 | 1231 | -7.9 | 0.76 | 0/5 | -3297 | -3546 |  |  |
-|  |  |  | thresh=0.01,exit=120 | 1231 | -6.4 | 0.80 | 0/5 | -2678 | -2984 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 11:30 | IWM | thresh=0.02,exit=120 | 1231 | -5.6 | 0.84 | 1/5 | -2395 | -2679 | -2853 (1/5) | no |
-|  |  |  | thresh=0.015,exit=120 | 1231 | -5.8 | 0.84 | 1/5 | -2470 | -2753 |  |  |
-|  |  |  | thresh=0.01,exit=120 | 1231 | -7.9 | 0.78 | 0/5 | -3399 | -3698 |  |  |
-| c06_gap_fade_fill | fade/continue, exit 11:30 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | thresh=0.02,exit=120 | 41762 | -8.1 | 0.87 | 0/5 | -116992 | -118781 | -105594 (0/5) | no |
-|  |  |  | thresh=0.015,exit=120 | 41762 | -7.3 | 0.88 | 0/5 | -105594 | -107199 |  |  |
-|  |  |  | thresh=0.01,exit=120 | 41762 | -8.1 | 0.87 | 0/5 | -118065 | -119669 |  |  |
-| c06_gap_fade_fill | fade/continue, exit close | AAPL+AMZN+MSFT+NVDA | thresh=0.02,exit=390 | 4842 | -8.3 | 0.88 | 0/5 | -14059 | -15497 | -10875 (0/5) | no |
-|  |  |  | thresh=0.015,exit=390 | 4842 | -8.3 | 0.88 | 0/5 | -14177 | -15694 |  |  |
-|  |  |  | thresh=0.01,exit=390 | 4842 | -6.4 | 0.91 | 0/5 | -10876 | -12392 |  |  |
-| c06_gap_fade_fill | fade/continue, exit close | SPY | thresh=0.02,exit=390 | 1233 | -6.4 | 0.82 | 1/5 | -2536 | -3076 | -2988 (0/5) | no |
-|  |  |  | thresh=0.015,exit=390 | 1233 | -6.8 | 0.81 | 1/5 | -2695 | -3231 |  |  |
-|  |  |  | thresh=0.01,exit=390 | 1233 | -6.7 | 0.81 | 0/5 | -2689 | -3225 |  |  |
-| c06_gap_fade_fill | fade/continue, exit close | QQQ | thresh=0.02,exit=390 | 1231 | -9.0 | 0.81 | 1/5 | -3789 | -4443 | -3847 (0/5) | no |
-|  |  |  | thresh=0.015,exit=390 | 1231 | -8.9 | 0.81 | 1/5 | -3716 | -4362 |  |  |
-|  |  |  | thresh=0.01,exit=390 | 1231 | -7.2 | 0.85 | 0/5 | -3003 | -3710 |  |  |
-| c06_gap_fade_fill | fade/continue, exit close | IWM | thresh=0.02,exit=390 | 1231 | -4.9 | 0.89 | 1/5 | -2129 | -2774 | -2128 (1/5) | no |
-|  |  |  | thresh=0.015,exit=390 | 1231 | -5.7 | 0.88 | 1/5 | -2453 | -3081 |  |  |
-|  |  |  | thresh=0.01,exit=390 | 1231 | -10.7 | 0.78 | 0/5 | -4613 | -5025 |  |  |
-| c06_gap_fade_fill | fade/continue, exit close | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | thresh=0.02,exit=390 | 41762 | -8.2 | 0.89 | 0/5 | -118491 | -120656 | -107250 (0/5) | no |
-|  |  |  | thresh=0.015,exit=390 | 41762 | -7.4 | 0.90 | 0/5 | -107250 | -109415 |  |  |
-|  |  |  | thresh=0.01,exit=390 | 41762 | -8.6 | 0.89 | 0/5 | -125250 | -127707 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 10:30 | AAPL+AMZN+MSFT+NVDA | thresh=0.02,exit=60 | 4846 | -7.3 | 0.84 | 0/5 | -12355 | -12885 | -10456 (0/5) | no |
+|  |  |  | thresh=0.015,exit=60 | 4846 | -7.5 | 0.84 | 0/5 | -12690 | -13220 |  |  |
+|  |  |  | thresh=0.01,exit=60 | 4846 | -6.1 | 0.87 | 0/5 | -10456 | -10974 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 10:30 | SPY | thresh=0.02,exit=60 | 1234 | -7.0 | 0.63 | 0/5 | -2882 | -3035 | -2681 (0/5) | no |
+|  |  |  | thresh=0.015,exit=60 | 1234 | -6.4 | 0.65 | 0/5 | -2634 | -2787 |  |  |
+|  |  |  | thresh=0.01,exit=60 | 1234 | -5.6 | 0.69 | 0/5 | -2276 | -2425 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 10:30 | QQQ | thresh=0.02,exit=60 | 1232 | -7.8 | 0.72 | 0/5 | -3276 | -3493 | -2322 (1/5) | no |
+|  |  |  | thresh=0.015,exit=60 | 1232 | -7.7 | 0.72 | 0/5 | -3197 | -3414 |  |  |
+|  |  |  | thresh=0.01,exit=60 | 1232 | -5.6 | 0.79 | 1/5 | -2321 | -2604 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 10:30 | IWM | thresh=0.02,exit=60 | 1232 | -5.0 | 0.83 | 0/5 | -2145 | -2363 | -2525 (0/5) | no |
+|  |  |  | thresh=0.015,exit=60 | 1232 | -5.2 | 0.83 | 0/5 | -2205 | -2418 |  |  |
+|  |  |  | thresh=0.01,exit=60 | 1232 | -6.9 | 0.78 | 0/5 | -2965 | -3178 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 10:30 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | thresh=0.02,exit=60 | 41796 | -8.0 | 0.85 | 0/5 | -115719 | -116925 | -106711 (0/5) | no |
+|  |  |  | thresh=0.015,exit=60 | 41796 | -7.4 | 0.86 | 0/5 | -106712 | -107917 |  |  |
+|  |  |  | thresh=0.01,exit=60 | 41796 | -8.0 | 0.85 | 0/5 | -115595 | -116801 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 11:30 | AAPL+AMZN+MSFT+NVDA | thresh=0.02,exit=120 | 4846 | -8.1 | 0.85 | 0/5 | -13775 | -14427 | -11086 (0/5) | no |
+|  |  |  | thresh=0.015,exit=120 | 4846 | -7.7 | 0.86 | 0/5 | -13141 | -13793 |  |  |
+|  |  |  | thresh=0.01,exit=120 | 4846 | -6.5 | 0.88 | 0/5 | -11086 | -11737 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 11:30 | SPY | thresh=0.02,exit=120 | 1234 | -6.2 | 0.73 | 0/5 | -2512 | -2702 | -2836 (0/5) | no |
+|  |  |  | thresh=0.015,exit=120 | 1234 | -6.2 | 0.73 | 0/5 | -2501 | -2690 |  |  |
+|  |  |  | thresh=0.01,exit=120 | 1234 | -5.3 | 0.76 | 0/5 | -2164 | -2360 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 11:30 | QQQ | thresh=0.02,exit=120 | 1232 | -8.5 | 0.75 | 0/5 | -3565 | -3814 | -3583 (0/5) | no |
+|  |  |  | thresh=0.015,exit=120 | 1232 | -7.9 | 0.76 | 0/5 | -3320 | -3569 |  |  |
+|  |  |  | thresh=0.01,exit=120 | 1232 | -6.3 | 0.80 | 0/5 | -2659 | -2965 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 11:30 | IWM | thresh=0.02,exit=120 | 1232 | -5.7 | 0.84 | 1/5 | -2436 | -2720 | -2894 (1/5) | no |
+|  |  |  | thresh=0.015,exit=120 | 1232 | -5.9 | 0.83 | 1/5 | -2510 | -2794 |  |  |
+|  |  |  | thresh=0.01,exit=120 | 1232 | -8.0 | 0.78 | 0/5 | -3440 | -3738 |  |  |
+| c06_gap_fade_fill | fade/continue, exit 11:30 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | thresh=0.02,exit=120 | 41796 | -8.0 | 0.87 | 0/5 | -116458 | -118248 | -104809 (0/5) | no |
+|  |  |  | thresh=0.015,exit=120 | 41796 | -7.2 | 0.88 | 0/5 | -104809 | -106414 |  |  |
+|  |  |  | thresh=0.01,exit=120 | 41796 | -8.1 | 0.87 | 0/5 | -117294 | -118898 |  |  |
+| c06_gap_fade_fill | fade/continue, exit close | AAPL+AMZN+MSFT+NVDA | thresh=0.02,exit=390 | 4846 | -8.3 | 0.88 | 0/5 | -14108 | -15545 | -10900 (0/5) | no |
+|  |  |  | thresh=0.015,exit=390 | 4846 | -8.3 | 0.88 | 0/5 | -14202 | -15718 |  |  |
+|  |  |  | thresh=0.01,exit=390 | 4846 | -6.4 | 0.91 | 0/5 | -10900 | -12417 |  |  |
+| c06_gap_fade_fill | fade/continue, exit close | SPY | thresh=0.02,exit=390 | 1234 | -6.5 | 0.82 | 1/5 | -2552 | -3092 | -3004 (0/5) | no |
+|  |  |  | thresh=0.015,exit=390 | 1234 | -6.8 | 0.81 | 1/5 | -2712 | -3247 |  |  |
+|  |  |  | thresh=0.01,exit=390 | 1234 | -6.7 | 0.81 | 0/5 | -2706 | -3241 |  |  |
+| c06_gap_fade_fill | fade/continue, exit close | QQQ | thresh=0.02,exit=390 | 1232 | -9.0 | 0.81 | 1/5 | -3804 | -4458 | -3862 (0/5) | no |
+|  |  |  | thresh=0.015,exit=390 | 1232 | -8.9 | 0.81 | 1/5 | -3732 | -4378 |  |  |
+|  |  |  | thresh=0.01,exit=390 | 1232 | -7.1 | 0.85 | 0/5 | -2992 | -3698 |  |  |
+| c06_gap_fade_fill | fade/continue, exit close | IWM | thresh=0.02,exit=390 | 1232 | -5.0 | 0.89 | 1/5 | -2176 | -2821 | -2176 (1/5) | no |
+|  |  |  | thresh=0.015,exit=390 | 1232 | -5.8 | 0.88 | 1/5 | -2500 | -3128 |  |  |
+|  |  |  | thresh=0.01,exit=390 | 1232 | -10.8 | 0.78 | 0/5 | -4660 | -5072 |  |  |
+| c06_gap_fade_fill | fade/continue, exit close | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | thresh=0.02,exit=390 | 41796 | -8.1 | 0.89 | 0/5 | -118238 | -120404 | -106710 (0/5) | no |
+|  |  |  | thresh=0.015,exit=390 | 41796 | -7.3 | 0.90 | 0/5 | -106710 | -108876 |  |  |
+|  |  |  | thresh=0.01,exit=390 | 41796 | -8.6 | 0.89 | 0/5 | -124923 | -127380 |  |  |
 
-**c06_gap_fade_fill: dead** — best tradable on AAPL+AMZN+MSFT+NVDA = fade/continue, exit 10:30: -7.3 bps/trade, 0/5 years positive (needs 4); PF 0.84 (needs > 1.3); LOYO -10416 (0/5)
+**c06_gap_fade_fill: dead** — best tradable on AAPL+AMZN+MSFT+NVDA = fade/continue, exit 10:30: -7.3 bps/trade, 0/5 years positive (needs 4); PF 0.84 (needs > 1.3); LOYO -10456 (0/5)
 
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| c07_overnight_decile | top/bottom 5% (ventile) lean, trailing window | AAPL+AMZN+MSFT+NVDA | window=60,decile=0.05 | 656 | -10.1 | 0.88 | 2/5 | -2246 | -3163 | -2524 (1/5) | no |
+| c07_overnight_decile | top/bottom 5% (ventile) lean, trailing window | AAPL+AMZN+MSFT+NVDA | window=60,decile=0.05 | 658 | -9.8 | 0.89 | 2/5 | -2207 | -3124 | -2484 (1/5) | no |
 |  |  |  | window=20,decile=0.05 | 943 | -15.4 | 0.81 | 1/5 | -5011 | -6017 |  |  |
-|  |  |  | window=120,decile=0.05 | 563 | -10.2 | 0.89 | 1/5 | -1963 | -2968 |  |  |
-| c07_overnight_decile | top/bottom 5% (ventile) lean, trailing window | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | window=60,decile=0.05 | 5581 | -18.5 | 0.80 | 1/5 | -36435 | -38095 | -39140 (1/5) | no |
-|  |  |  | window=20,decile=0.05 | 7895 | -19.9 | 0.78 | 0/5 | -55149 | -56786 |  |  |
-|  |  |  | window=120,decile=0.05 | 4956 | -20.6 | 0.79 | 1/5 | -35921 | -37582 |  |  |
-| c07_overnight_decile | top/bottom decile lean, trailing window | AAPL+AMZN+MSFT+NVDA | window=60,decile=0.1 | 1125 | -13.8 | 0.84 | 0/5 | -5360 | -6366 | -5119 (0/5) | no |
-|  |  |  | window=20,decile=0.1 | 1418 | -10.4 | 0.86 | 0/5 | -5098 | -6104 |  |  |
-|  |  |  | window=120,decile=0.1 | 1039 | -12.1 | 0.86 | 0/5 | -4316 | -5439 |  |  |
-| c07_overnight_decile | top/bottom decile lean, trailing window | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | window=60,decile=0.1 | 9566 | -15.4 | 0.82 | 1/5 | -51802 | -53466 | -48786 (0/5) | no |
-|  |  |  | window=20,decile=0.1 | 11860 | -14.9 | 0.82 | 1/5 | -62034 | -63786 |  |  |
-|  |  |  | window=120,decile=0.1 | 9012 | -15.4 | 0.83 | 0/5 | -48786 | -50668 |  |  |
-| c07_overnight_decile | top/bottom quintile lean (wider), trailing window | AAPL+AMZN+MSFT+NVDA | window=60,decile=0.2 | 2061 | -12.2 | 0.84 | 0/5 | -8774 | -9898 | -7038 (0/5) | no |
-|  |  |  | window=20,decile=0.2 | 2300 | -8.8 | 0.88 | 0/5 | -7038 | -8162 |  |  |
-|  |  |  | window=120,decile=0.2 | 1999 | -11.7 | 0.85 | 0/5 | -8115 | -9238 |  |  |
-| c07_overnight_decile | top/bottom quintile lean (wider), trailing window | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | window=60,decile=0.2 | 17687 | -14.7 | 0.82 | 0/5 | -91134 | -93017 | -83596 (0/5) | no |
-|  |  |  | window=20,decile=0.2 | 19598 | -12.2 | 0.85 | 0/5 | -83596 | -85485 |  |  |
-|  |  |  | window=120,decile=0.2 | 17234 | -15.0 | 0.82 | 0/5 | -90474 | -92356 |  |  |
+|  |  |  | window=120,decile=0.05 | 565 | -10.0 | 0.89 | 1/5 | -1924 | -2928 |  |  |
+| c07_overnight_decile | top/bottom 5% (ventile) lean, trailing window | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | window=60,decile=0.05 | 5589 | -18.5 | 0.80 | 1/5 | -36398 | -38058 | -39109 (1/5) | no |
+|  |  |  | window=20,decile=0.05 | 7904 | -19.8 | 0.78 | 0/5 | -55102 | -56739 |  |  |
+|  |  |  | window=120,decile=0.05 | 4963 | -20.6 | 0.79 | 1/5 | -35891 | -37551 |  |  |
+| c07_overnight_decile | top/bottom decile lean, trailing window | AAPL+AMZN+MSFT+NVDA | window=60,decile=0.1 | 1127 | -13.6 | 0.84 | 0/5 | -5321 | -6327 | -4277 (0/5) | no |
+|  |  |  | window=20,decile=0.1 | 1419 | -10.4 | 0.86 | 0/5 | -5088 | -6094 |  |  |
+|  |  |  | window=120,decile=0.1 | 1041 | -12.0 | 0.86 | 0/5 | -4277 | -5400 |  |  |
+| c07_overnight_decile | top/bottom decile lean, trailing window | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | window=60,decile=0.1 | 9580 | -15.3 | 0.82 | 1/5 | -51697 | -53360 | -48657 (0/5) | no |
+|  |  |  | window=20,decile=0.1 | 11873 | -14.9 | 0.82 | 1/5 | -61903 | -63655 |  |  |
+|  |  |  | window=120,decile=0.1 | 9027 | -15.3 | 0.83 | 0/5 | -48657 | -50539 |  |  |
+| c07_overnight_decile | top/bottom quintile lean (wider), trailing window | AAPL+AMZN+MSFT+NVDA | window=60,decile=0.2 | 2064 | -12.1 | 0.84 | 0/5 | -8744 | -9867 | -7008 (0/5) | no |
+|  |  |  | window=20,decile=0.2 | 2303 | -8.8 | 0.88 | 0/5 | -7008 | -8131 |  |  |
+|  |  |  | window=120,decile=0.2 | 2003 | -11.6 | 0.85 | 0/5 | -8097 | -9221 |  |  |
+| c07_overnight_decile | top/bottom quintile lean (wider), trailing window | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | window=60,decile=0.2 | 17709 | -14.6 | 0.82 | 0/5 | -90998 | -92880 | -83460 (0/5) | no |
+|  |  |  | window=20,decile=0.2 | 19620 | -12.1 | 0.85 | 0/5 | -83460 | -85348 |  |  |
+|  |  |  | window=120,decile=0.2 | 17257 | -14.9 | 0.82 | 0/5 | -90351 | -92233 |  |  |
 
-**c07_overnight_decile: dead** — best tradable on AAPL+AMZN+MSFT+NVDA = top/bottom 5% (ventile) lean, trailing window: -10.1 bps/trade, 2/5 years positive (needs 4); PF 0.88 (needs > 1.3); LOYO -2524 (1/5)
+**c07_overnight_decile: dead** — best tradable on AAPL+AMZN+MSFT+NVDA = top/bottom 5% (ventile) lean, trailing window: -9.8 bps/trade, 2/5 years positive (needs 4); PF 0.89 (needs > 1.3); LOYO -2484 (1/5)
 
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| c08_hedging_momentum | gated on realized-range proxy (trailing percentile), hold=30 (paper) | SPY | gate=50,window=60,hold=30 | 575 | -7.8 | 0.46 | 0/5 | -1484 | -1584 | -1022 (0/5) | no |
+| c08_hedging_momentum | gated on realized-range proxy (trailing percentile), hold=30 (paper) | SPY | gate=50,window=60,hold=30 | 576 | -7.8 | 0.46 | 0/5 | -1492 | -1592 | -1022 (0/5) | no |
 |  |  |  | gate=60,window=60,hold=30 | 451 | -8.5 | 0.46 | 0/5 | -1270 | -1370 |  |  |
 |  |  |  | gate=70,window=60,hold=30 | 366 | -8.5 | 0.48 | 0/5 | -1022 | -1123 |  |  |
 | c08_hedging_momentum | gated on realized-range proxy (trailing percentile), hold=30 (paper) | QQQ | gate=50,window=60,hold=30 | 563 | -7.7 | 0.53 | 0/5 | -1465 | -1586 | -1025 (0/5) | no |
 |  |  |  | gate=60,window=60,hold=30 | 478 | -7.9 | 0.54 | 0/5 | -1273 | -1394 |  |  |
 |  |  |  | gate=70,window=60,hold=30 | 360 | -8.4 | 0.54 | 0/5 | -1025 | -1146 |  |  |
-| c08_hedging_momentum | gated on realized-range proxy (trailing percentile), hold=30 (paper) | IWM | gate=50,window=60,hold=30 | 567 | -10.2 | 0.40 | 0/5 | -2031 | -2170 | -1429 (0/5) | no |
-|  |  |  | gate=60,window=60,hold=30 | 462 | -10.5 | 0.41 | 0/5 | -1693 | -1832 |  |  |
-|  |  |  | gate=70,window=60,hold=30 | 355 | -11.5 | 0.40 | 0/5 | -1429 | -1568 |  |  |
-| c08_hedging_momentum | ungated (plain momentum, #3 comparison), holding-window neighbourhood | SPY | gate=None,hold=30 | 1224 | -6.8 | 0.47 | 0/5 | -2722 | -2852 | -2940 (0/5) | no |
-|  |  |  | gate=None,hold=20 | 1224 | -6.6 | 0.43 | 0/5 | -2648 | -2761 |  |  |
-|  |  |  | gate=None,hold=45 | 1223 | -6.5 | 0.53 | 0/5 | -2609 | -2792 |  |  |
-| c08_hedging_momentum | ungated (plain momentum, #3 comparison), holding-window neighbourhood | QQQ | gate=None,hold=30 | 1224 | -6.5 | 0.55 | 1/5 | -2666 | -2813 | -2952 (0/5) | no |
-|  |  |  | gate=None,hold=20 | 1222 | -6.5 | 0.49 | 0/5 | -2673 | -2797 |  |  |
-|  |  |  | gate=None,hold=45 | 1224 | -7.0 | 0.57 | 0/5 | -2864 | -3043 |  |  |
-| c08_hedging_momentum | ungated (plain momentum, #3 comparison), holding-window neighbourhood | IWM | gate=None,hold=30 | 1224 | -7.9 | 0.45 | 0/5 | -3376 | -3530 | -3173 (0/5) | no |
-|  |  |  | gate=None,hold=20 | 1220 | -7.4 | 0.42 | 0/5 | -3143 | -3261 |  |  |
-|  |  |  | gate=None,hold=45 | 1223 | -7.1 | 0.55 | 0/5 | -3030 | -3199 |  |  |
+| c08_hedging_momentum | gated on realized-range proxy (trailing percentile), hold=30 (paper) | IWM | gate=50,window=60,hold=30 | 568 | -10.3 | 0.40 | 0/5 | -2037 | -2176 | -1435 (0/5) | no |
+|  |  |  | gate=60,window=60,hold=30 | 463 | -10.5 | 0.41 | 0/5 | -1699 | -1838 |  |  |
+|  |  |  | gate=70,window=60,hold=30 | 356 | -11.6 | 0.40 | 0/5 | -1435 | -1574 |  |  |
+| c08_hedging_momentum | ungated (plain momentum, #3 comparison), holding-window neighbourhood | SPY | gate=None,hold=30 | 1225 | -6.8 | 0.47 | 0/5 | -2730 | -2860 | -2944 (0/5) | no |
+|  |  |  | gate=None,hold=20 | 1225 | -6.6 | 0.43 | 0/5 | -2652 | -2765 |  |  |
+|  |  |  | gate=None,hold=45 | 1224 | -6.5 | 0.53 | 0/5 | -2614 | -2797 |  |  |
+| c08_hedging_momentum | ungated (plain momentum, #3 comparison), holding-window neighbourhood | QQQ | gate=None,hold=30 | 1225 | -6.5 | 0.54 | 1/5 | -2673 | -2820 | -2957 (0/5) | no |
+|  |  |  | gate=None,hold=20 | 1223 | -6.5 | 0.49 | 0/5 | -2678 | -2802 |  |  |
+|  |  |  | gate=None,hold=45 | 1225 | -7.0 | 0.57 | 0/5 | -2871 | -3050 |  |  |
+| c08_hedging_momentum | ungated (plain momentum, #3 comparison), holding-window neighbourhood | IWM | gate=None,hold=30 | 1225 | -7.9 | 0.45 | 0/5 | -3382 | -3536 | -3176 (0/5) | no |
+|  |  |  | gate=None,hold=20 | 1221 | -7.4 | 0.42 | 0/5 | -3149 | -3267 |  |  |
+|  |  |  | gate=None,hold=45 | 1224 | -7.1 | 0.55 | 0/5 | -3033 | -3202 |  |  |
 
 **c08_hedging_momentum: dead** — best tradable on SPY = gated on realized-range proxy (trailing percentile), hold=30 (paper): -7.8 bps/trade, 0/5 years positive (needs 4); PF 0.46 (needs > 1.3); LOYO -1022 (0/5)
 
@@ -186,19 +186,19 @@
 | cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | c12_vwap_reversion_stock | fade VWAP stretch, enter 11:00 hold 60 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | t=90,hold=60,z=0.75 | 262 | +4.9 | 1.11 | 3/5 | +437 | -106 | +112 (3/5) | no |
-|  |  |  | t=90,hold=60,z=0.5 | 1537 | -4.9 | 0.87 | 1/5 | -2635 | -3181 |  |  |
+|  |  |  | t=90,hold=60,z=0.5 | 1539 | -4.9 | 0.87 | 1/5 | -2641 | -3187 |  |  |
 |  |  |  | t=90,hold=60,z=1.0 | 63 | +7.1 | 1.15 | 3/5 | +154 | -360 |  |  |
 | c12_vwap_reversion_stock | fade VWAP stretch, enter 11:00 hold 60 | AAPL+AMZN+MSFT+NVDA | t=90,hold=60,z=0.75 | 23 | +16.4 | 1.72 | 3/5 | +133 | -94 | -53 (2/5) | no |
 |  |  |  | t=90,hold=60,z=0.5 | 172 | -2.9 | 0.91 | 3/5 | -174 | -533 |  |  |
 |  |  |  | t=90,hold=60,z=1.0 | 11 | +14.0 | 1.91 | 2/5 | +56 | -50 |  |  |
 | c12_vwap_reversion_stock | fade VWAP stretch, enter 12:30 hold 60 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | t=180,hold=60,z=0.75 | 491 | +6.1 | 1.20 | 3/5 | +1044 | +743 | +1044 (3/5) | no |
-|  |  |  | t=180,hold=60,z=0.5 | 2267 | -3.1 | 0.89 | 0/5 | -2395 | -3062 |  |  |
+|  |  |  | t=180,hold=60,z=0.5 | 2268 | -3.1 | 0.89 | 0/5 | -2390 | -3058 |  |  |
 |  |  |  | t=180,hold=60,z=1.0 | 121 | +13.8 | 1.46 | 3/5 | +585 | +310 |  |  |
 | c12_vwap_reversion_stock | fade VWAP stretch, enter 12:30 hold 60 | AAPL+AMZN+MSFT+NVDA | t=180,hold=60,z=0.75 | 57 | +19.8 | 1.75 | 3/5 | +393 | +177 | +393 (3/5) | no |
 |  |  |  | t=180,hold=60,z=0.5 | 276 | -2.4 | 0.92 | 2/5 | -219 | -447 |  |  |
 |  |  |  | t=180,hold=60,z=1.0 | 15 | +15.3 | 2.21 | 3/5 | +84 | -13 |  |  |
 | c12_vwap_reversion_stock | fade VWAP stretch, enter 11:00 hold 120 | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | t=90,hold=120,z=0.75 | 262 | +6.0 | 1.11 | 2/5 | +476 | +115 | -138 (2/5) | no |
-|  |  |  | t=90,hold=120,z=0.5 | 1537 | -6.9 | 0.85 | 1/5 | -3743 | -4325 |  |  |
+|  |  |  | t=90,hold=120,z=0.5 | 1539 | -6.9 | 0.85 | 1/5 | -3772 | -4354 |  |  |
 |  |  |  | t=90,hold=120,z=1.0 | 63 | +10.0 | 1.24 | 3/5 | +202 | -41 |  |  |
 | c12_vwap_reversion_stock | fade VWAP stretch, enter 11:00 hold 120 | AAPL+AMZN+MSFT+NVDA | t=90,hold=120,z=0.75 | 23 | +1.2 | 1.03 | 3/5 | +10 | -230 | -355 (1/5) | no |
 |  |  |  | t=90,hold=120,z=0.5 | 172 | -2.2 | 0.94 | 2/5 | -135 | -458 |  |  |
@@ -214,7 +214,7 @@
 | c13_letf_close_momentum | large-move last-30-min momentum | QQQ | thresh=0.01,hold=30 | 372 | -6.3 | 0.61 | 0/5 | -808 | -919 | -54 (1/5) | no |
 |  |  |  | thresh=0.015,hold=30 | 181 | -3.2 | 0.80 | 1/5 | -200 | -301 |  |  |
 |  |  |  | thresh=0.02,hold=30 | 105 | -1.5 | 0.92 | 1/5 | -54 | -154 |  |  |
-| c13_letf_close_momentum | large-move last-30-min momentum | IWM | thresh=0.01,hold=30 | 410 | -8.9 | 0.47 | 0/5 | -1271 | -1380 | -181 (0/5) | no |
+| c13_letf_close_momentum | large-move last-30-min momentum | IWM | thresh=0.01,hold=30 | 411 | -8.9 | 0.47 | 0/5 | -1277 | -1386 | -181 (0/5) | no |
 |  |  |  | thresh=0.015,hold=30 | 204 | -7.6 | 0.56 | 0/5 | -543 | -651 |  |  |
 |  |  |  | thresh=0.02,hold=30 | 94 | -5.6 | 0.69 | 0/5 | -181 | -289 |  |  |
 | c13_letf_close_momentum | large-move last-30-min momentum | XLK | thresh=0.01,hold=30 | 461 | -8.0 | 0.57 | 0/5 | -1301 | -1431 | -166 (2/5) | no |
@@ -226,7 +226,7 @@
 | c13_letf_close_momentum | large-move last-15-min momentum | QQQ | thresh=0.01,hold=15 | 377 | -6.2 | 0.56 | 0/5 | -791 | -903 | -170 (2/5) | no |
 |  |  |  | thresh=0.015,hold=15 | 195 | -5.2 | 0.67 | 0/5 | -343 | -445 |  |  |
 |  |  |  | thresh=0.02,hold=15 | 101 | -5.0 | 0.69 | 2/5 | -170 | -232 |  |  |
-| c13_letf_close_momentum | large-move last-15-min momentum | IWM | thresh=0.01,hold=15 | 419 | -8.4 | 0.40 | 0/5 | -1233 | -1325 | -357 (0/5) | no |
+| c13_letf_close_momentum | large-move last-15-min momentum | IWM | thresh=0.01,hold=15 | 420 | -8.4 | 0.40 | 0/5 | -1240 | -1331 | -357 (0/5) | no |
 |  |  |  | thresh=0.015,hold=15 | 206 | -8.7 | 0.43 | 0/5 | -625 | -716 |  |  |
 |  |  |  | thresh=0.02,hold=15 | 96 | -10.6 | 0.40 | 0/5 | -357 | -430 |  |  |
 | c13_letf_close_momentum | large-move last-15-min momentum | XLK | thresh=0.01,hold=15 | 464 | -7.2 | 0.55 | 0/5 | -1178 | -1301 | -268 (1/5) | no |
@@ -417,4 +417,93 @@
 |  |  |  | k=3 | 60 | +12.6 | 1.27 | 4/5 | +260 | -29 |  |  |
 
 **c19_tom_day2_sectors: pass-pretest** — long open->close on session k of the month on SPY: PF 1.78, 5/5 years -> engine study worth it
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c20_gex_gate | negative-GEX sessions only: last-N-min momentum | SPY | regime=neg,hold=30 | 137 | -0.9 | 0.95 | 1/5 | -36 | -162 | -36 (1/5) | no |
+|  |  |  | regime=neg,hold=45 | 137 | -3.2 | 0.86 | 1/5 | -145 | -320 |  |  |
+| c20_gex_gate | negative-GEX sessions only: last-N-min momentum | QQQ | regime=neg,hold=30 | 137 | -0.4 | 0.97 | 2/5 | -27 | -169 | -269 (1/5) | no |
+|  |  |  | regime=neg,hold=45 | 137 | -5.6 | 0.79 | 1/5 | -265 | -414 |  |  |
+| c20_gex_gate | high-GEX sessions (>= 80th pct): fade the day's move in the last 30 min | SPY | regime=high,pct=80,hold=30 | 219 | -4.4 | 0.52 | 1/5 | -322 | -386 |  | no |
+| c20_gex_gate | high-GEX sessions (>= 80th pct): fade the day's move in the last 30 min | QQQ | regime=high,pct=80,hold=30 | 219 | -4.4 | 0.57 | 1/5 | -324 | -399 |  | no |
+| c20_gex_gate | ungated comparison (c08), same truncated window | SPY | regime=all,hold=30 | 867 | -5.9 | 0.55 | 0/5 | -1733 | -1863 |  | no |
+| c20_gex_gate | ungated comparison (c08), same truncated window | QQQ | regime=all,hold=30 | 867 | -5.7 | 0.61 | 1/5 | -1676 | -1818 |  | no |
+
+**c20_gex_gate: dead** — best tradable on SPY = negative-GEX sessions only: last-N-min momentum: -0.9 bps/trade, PF 0.95 (needs > 1.3); -0.9 bps/trade (needs > +5); 1/4 traded years positive (needs 3); from 2023 -17 (needs > 0)
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c21_day_after_earnings | continue the 09:30->10:00 move, next session after the reaction day | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+QCOM+TSLA+TXN+UNH+V+XOM | mode=cont,exit=385 | 440 | -2.0 | 0.96 | 2/5 | -349 | -1150 | -478 (1/5) | no |
+|  |  |  | mode=cont,exit=150 | 440 | +2.0 | 1.04 | 3/5 | +279 | -221 |  |  |
+|  |  |  | mode=cont,exit=385,min=0.005 | 268 | +2.0 | 1.03 | 1/5 | +179 | -622 |  |  |
+|  |  |  | mode=fade,exit=385 | 440 | -11.4 | 0.83 | 1/5 | -1706 | -2321 |  |  |
+
+**c21_day_after_earnings: dead** — best tradable on AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+QCOM+TSLA+TXN+UNH+V+XOM = continue the 09:30->10:00 move, next session after the reaction day: -2.0 bps/trade, -2.0 bps/trade (needs > +5); PF 0.96 (needs > 1.3); 2/4 traded years positive (needs 3); 2x costs -8.7 bps; 10.5 trades/month on the window
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c22_stocks_in_play_orb | ORB on high-relative-volume names, stop other side | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | rvol=2,exit=close | 4291 | -0.3 | 0.99 | 2/5 | -519 | -2138 | -589 (2/5) | no |
+|  |  |  | rvol=3,exit=close | 2084 | +2.5 | 1.03 | 2/5 | +1666 | +175 |  |  |
+|  |  |  | rvol=2,exit=10R | 4291 | -0.5 | 0.99 | 2/5 | -734 | -2352 |  |  |
+|  |  |  | rvol=3,exit=10R | 2084 | +2.3 | 1.03 | 2/5 | +1573 | +82 |  |  |
+
+**c22_stocks_in_play_orb: dead** — best tradable on AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM = ORB on high-relative-volume names, stop other side: -0.3 bps/trade, -0.3 bps/trade (needs > +5); PF 0.99 (needs > 1.3); 2/4 traded years positive (needs 3); from 2023 -3366 (needs > 0); 2x costs -7.4 bps; 102.2 trades/month on the window
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c23_lead_lag_closure | trade the slow name in the sign of QQQ's last 5-min move | ABBV+CAT+COST+CVX+HD+JPM+MRK+PG+UNH+XOM | hold=5 | 94142 | -6.7 | 0.29 | 0/5 | -219812 | -220122 | -217597 (0/5) | no |
+|  |  |  | hold=10 | 92960 | -6.7 | 0.43 | 0/5 | -217597 | -217907 |  |  |
+
+**c23_lead_lag_closure: dead** — best tradable on ABBV+CAT+COST+CVX+HD+JPM+MRK+PG+UNH+XOM = trade the slow name in the sign of QQQ's last 5-min move: -6.7 bps/trade, -6.7 bps/trade (needs > +5); PF 0.29 (needs > 1.3); 0/4 traded years positive (needs 3); from 2023 -111806 (needs > 0); 2x costs -13.3 bps; 2241.5 trades/month on the window
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c24_stress_long | long 11:00 -> 15:55 after a SPY stress morning | AAPL+AMZN+MSFT+NVDA | thr=-0.015 | 20 | -150.7 | 0.05 | 0/5 | -1063 | -1116 | -1559 (1/5) | no |
+|  |  |  | thr=-0.01 | 120 | -21.2 | 0.70 | 2/5 | -898 | -1489 |  |  |
+| c24_stress_long | long 11:00 -> 15:55 after a SPY stress morning | SPY | thr=-0.015 | 5 | -109.9 | 0.05 | 0/5 | -177 | -113 | -282 (0/5) | no |
+|  |  |  | thr=-0.01 | 30 | -20.5 | 0.55 | 2/5 | -205 | -368 |  |  |
+
+**c24_stress_long: dead** — best tradable on AAPL+AMZN+MSFT+NVDA = long 11:00 -> 15:55 after a SPY stress morning: -150.7 bps/trade, -150.7 bps/trade (needs > +5); PF 0.05 (needs > 1.3); 0/4 traded years positive (needs 3); from 2023 -104 (needs > 0); 4 trades from 2023 (needs >= 100); 2x costs -158.5 bps; 0.5 trades/month on the window
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c25_orb_in_play_sip | ORB, relative volume on the venue's own prints, stop other side, exit close | AAPL@sip+AMD@sip+AMZN@sip+AVGO@sip+GOOGL@sip+META@sip+MSFT@sip+NFLX@sip+NVDA@sip+TSLA@sip | rvol=2,exit=close | 699 | +16.0 | 1.23 | 3/5 | +3928 | +2847 | +2318 (3/5) | no |
+|  |  |  | rvol=3,exit=close | 329 | +22.5 | 1.34 | 4/5 | +2604 | +1813 |  |  |
+| c25_orb_in_play_sip | ORB, relative volume on the venue's own prints, stop other side, exit close | AAPL+AMD+AMZN+AVGO+META+MSFT+NFLX+NVDA+TSLA | rvol=2,exit=close | 1014 | +3.9 | 1.05 | 3/5 | +1425 | +321 | +560 (3/5) | no |
+|  |  |  | rvol=3,exit=close | 426 | +9.1 | 1.11 | 3/5 | +1358 | +338 |  |  |
+
+**c25_orb_in_play_sip: dead** — best tradable on AAPL@sip+AMD@sip+AMZN@sip+AVGO@sip+GOOGL@sip+META@sip+MSFT@sip+NFLX@sip+NVDA@sip+TSLA@sip = ORB, relative volume on the venue's own prints, stop other side, exit close: +16.0 bps/trade, PF 1.23 (needs > 1.3); 2x costs +8.9 bps; 16.6 trades/month on the window
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c26_orb_in_play_gap | ORB gated on |overnight gap| >= mult x trailing-20 median, stop other side, exit close | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | kind=gap,mult=2 | 4631 | -0.2 | 1.00 | 3/5 | -416 | -2034 | +2707 (3/5) | no |
+|  |  |  | kind=gap,mult=3 | 2319 | +3.4 | 1.04 | 3/5 | +2707 | +1089 |  |  |
+| c26_orb_in_play_gap | ORB gated on |overnight gap| >= mult x trailing-20 median, stop other side, exit close | AAPL+AMD+AMZN+AVGO+META+MSFT+NFLX+NVDA+TSLA | kind=gap,mult=2 | 1514 | +6.1 | 1.09 | 2/5 | +3315 | +2272 | +3315 (2/5) | no |
+|  |  |  | kind=gap,mult=3 | 733 | +5.4 | 1.07 | 2/5 | +1430 | +483 |  |  |
+
+**c26_orb_in_play_gap: dead** — best tradable on AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM = ORB gated on |overnight gap| >= mult x trailing-20 median, stop other side, exit close: -0.2 bps/trade, -0.2 bps/trade (needs > +5); PF 1.00 (needs > 1.3); from 2023 -3875 (needs > 0); 2x costs -7.3 bps; 110.3 trades/month on the window
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c27_orb_in_play_range | ORB gated on first-5-min range >= mult x trailing-20 median, stop other side, exit close | AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM | kind=range,mult=2 | 1943 | +8.4 | 1.11 | 3/5 | +5601 | +4228 | +5601 (3/5) | no |
+|  |  |  | kind=range,mult=3 | 569 | +10.2 | 1.11 | 2/5 | +1873 | +500 |  |  |
+| c27_orb_in_play_range | ORB gated on first-5-min range >= mult x trailing-20 median, stop other side, exit close | AAPL+AMD+AMZN+AVGO+META+MSFT+NFLX+NVDA+TSLA | kind=range,mult=2 | 402 | +35.1 | 1.47 | 4/5 | +5014 | +3930 | +5014 (4/5) | yes |
+|  |  |  | kind=range,mult=3 | 83 | +80.8 | 2.14 | 4/5 | +2346 | +1332 |  |  |
+
+**c27_orb_in_play_range: pass-pretest** — ORB gated on first-5-min range >= mult x trailing-20 median, stop other side, exit close on AAPL+AMD+AMZN+AVGO+META+MSFT+NFLX+NVDA+TSLA: PF 1.47, +35.1 bps, 4/4 years, from 2023 +3070; 2x costs +28.1 bps; 9.6 trades/month on the window (home AAPL+ABBV+ADBE+AMAT+AMD+AMZN+AVGO+CAT+COIN+COST+CRM+CVX+GS+HD+JPM+LLY+MA+META+MRK+MSFT+MU+NFLX+NVDA+ORCL+PG+PLTR+QCOM+SHOP+TSLA+TXN+UBER+UNH+V+XOM fails) -> engine study worth it
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c28_orb_in_play_range_sip | ORB gated on first-5-min range >= mult x trailing-20 median, SIP bars | AAPL@sip+AMD@sip+AMZN@sip+AVGO@sip+GOOGL@sip+META@sip+MSFT@sip+NFLX@sip+NVDA@sip+TSLA@sip | kind=range,mult=2 | 316 | +39.4 | 1.50 | 4/5 | +4425 | +3344 | +4425 (4/5) | yes |
+|  |  |  | kind=range,mult=3 | 40 | +87.8 | 2.21 | 3/5 | +1240 | +337 |  |  |
+
+**c28_orb_in_play_range_sip: pass-pretest** — ORB gated on first-5-min range >= mult x trailing-20 median, SIP bars on AAPL@sip+AMD@sip+AMZN@sip+AVGO@sip+GOOGL@sip+META@sip+MSFT@sip+NFLX@sip+NVDA@sip+TSLA@sip: PF 1.50, +39.4 bps, 4/4 years, from 2023 +3228; 2x costs +32.4 bps; 7.5 trades/month on the window -> engine study worth it
+
+| cell | variant | inst | grid | n | net bps | PF | yrs+ | P&L | ex-top3 | LOYO (yrs+) | pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c29_orb_in_play_range_etf | ORB gated on first-5-min range >= 2x trailing-20 median, stop other side, exit close | SPY | kind=range,mult=2 | 41 | -3.4 | 0.89 | 1/5 | -57 | -330 |  | no |
+| c29_orb_in_play_range_etf | ORB gated on first-5-min range >= 2x trailing-20 median, stop other side, exit close | QQQ | kind=range,mult=2 | 37 | +29.6 | 1.66 | 3/5 | +387 | -275 |  | no |
+| c29_orb_in_play_range_etf | ORB gated on first-5-min range >= 2x trailing-20 median, stop other side, exit close | IWM | kind=range,mult=2 | 42 | +11.2 | 1.24 | 3/5 | +166 | -134 |  | no |
+
+**c29_orb_in_play_range_etf: dead** — best tradable on SPY = ORB gated on first-5-min range >= 2x trailing-20 median, stop other side, exit close: -3.4 bps/trade, -3.4 bps/trade (needs > +5); PF 0.89 (needs > 1.3); 1/4 traded years positive (needs 3); from 2023 -17 (needs > 0); 33 trades from 2023 (needs >= 100); 2x costs -9.6 bps; 1.0 trades/month on the window
 
