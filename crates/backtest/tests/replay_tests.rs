@@ -92,6 +92,38 @@ fn make_backtest_data(ohlcv: Vec<(f64, f64, f64, f64, f64)>) -> BacktestData {
 }
 
 #[test]
+fn no_bar_outside_regular_hours_reaches_an_indicator_overnight_session_included() {
+    use chrono::TimeZone;
+    use chrono::Utc;
+    // 2026-12-08 (tue, EST): 20 regular-hours bars wrapped in pre-market, after-hours and overnight-session bars
+    let mk = |ts: chrono::DateTime<Utc>, px: f64| types::market::Candle { timestamp: ts, open: px, high: px + 0.5, low: px - 0.5, close: px, volume: 1000.0 };
+    let mut candles = vec![
+        mk(Utc.with_ymd_and_hms(2026, 12, 8, 2, 0, 0).unwrap(), 50.0),   // 21:00 ET mon — overnight session open
+        mk(Utc.with_ymd_and_hms(2026, 12, 8, 7, 0, 0).unwrap(), 50.0),   // 02:00 ET — overnight
+        mk(Utc.with_ymd_and_hms(2026, 12, 8, 13, 0, 0).unwrap(), 50.0),  // 08:00 ET — pre-market
+        mk(Utc.with_ymd_and_hms(2026, 12, 8, 14, 29, 0).unwrap(), 50.0), // 09:29 ET
+    ];
+    let rth: Vec<_> = (0..20).map(|i| Utc.with_ymd_and_hms(2026, 12, 8, 14, 30 + i, 0).unwrap()).collect();
+    candles.extend(rth.iter().enumerate().map(|(i, ts)| mk(*ts, 100.0 + i as f64)));
+    candles.push(mk(Utc.with_ymd_and_hms(2026, 12, 8, 21, 0, 0).unwrap(), 50.0));  // 16:00 ET — close print
+    candles.push(mk(Utc.with_ymd_and_hms(2026, 12, 9, 2, 30, 0).unwrap(), 50.0));  // 21:30 ET tue — overnight
+    let mut candle_map = HashMap::new();
+    candle_map.insert(Timescale::OneMinute, candles);
+    let data = BacktestData { candles: candle_map, primary_timescale: Timescale::OneMinute, cross_by_ts: None };
+    let mut config = default_backtest_config();
+    config.indicator_configs = vec![make_indicator_config("ema", "ema_1m", Timescale::OneMinute, 1.0, vec![("period", json!(3))])];
+    config.scoring_config = make_scoring(vec![(Timescale::OneMinute, 1.0)], 0.5, -0.3);
+    config.record_ticks = true;
+    let result = run_backtest(&config, &data).unwrap();
+    assert_eq!(result.total_ticks, 20, "exactly the regular-hours bars were ticked");
+    assert_eq!(result.ticks.len(), 20);
+    for t in &result.ticks {
+        assert!(rth.contains(&t.timestamp), "{} reached an indicator", t.timestamp);
+        assert!(t.close >= 100.0, "an extended-hours price leaked into a tick");
+    }
+}
+
+#[test]
 fn bullish_trend_produces_entry() {
     let config = default_backtest_config();
     let data = make_backtest_data(trending_up_ohlcv(50, 100.0, 1.0));

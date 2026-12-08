@@ -29,7 +29,7 @@ use crate::config_watcher::try_build_engine;
 use crate::live_session::{LiveSession, TradeWithScores};
 use crate::market_state::MarketStateBuilder;
 use crate::notify::{notify_critical, notify_trade, notify_warning};
-use crate::session_clock::{eastern_date, is_regular_hours};
+use crate::session_clock::{eastern_date, is_overnight_session, is_regular_hours, overnight_session_end};
 use types::scoring::TimescaleScores;
 use crate::state_writer::{
     delete_engine_state, upsert_engine_state, write_book_session, write_entry_block_event,
@@ -100,6 +100,9 @@ pub enum OrphanAction {
     Closed,
     /// an after-hours limit is resting at the broker.
     CloseWorking,
+    /// the close fell in the exchanges' overnight session (21:00–04:00 ET): queued until 04:00 ET
+    /// (`Book::flush_deferred_orphans`), nothing sent to the broker.
+    Deferred,
     CloseFailed(String),
     Ignored,
 }
@@ -531,6 +534,8 @@ pub struct Book {
     /// to the engine / an engine position was missing at the broker.
     orphan_sightings: HashMap<String, u32>,
     flat_sightings: HashMap<String, u32>,
+    /// orphan closes queued during the overnight session (21:00–04:00 ET), sent at 04:00 ET.
+    deferred_orphans: Vec<(BrokerPosition, OrphanPolicy)>,
     process_started_at: DateTime<Utc>,
 }
 
@@ -607,6 +612,7 @@ impl Book {
             unreconciled: HashMap::new(),
             exit_pending: HashMap::new(),
             orphan_sightings: HashMap::new(),
+            deferred_orphans: Vec::new(),
             flat_sightings: HashMap::new(),
             process_started_at,
         };
@@ -886,6 +892,19 @@ impl Book {
             "BROKER HOLDS A POSITION THE ENGINE DOES NOT KNOW ABOUT"
         );
         let reason = format!("adopted:orphan-at-{context}");
+        // a close placed in the exchanges' overnight session (21:00–04:00 ET) would rest as an
+        // extended-hours limit that can now fill at 2 AM on thin liquidity: queue it for 04:00 ET
+        let would_close = matches!((policy, traded), (OrphanPolicy::Adopt, false) | (OrphanPolicy::Close, _));
+        if would_close && is_overnight_session(now) {
+            let until = overnight_session_end(now);
+            warn!(book = %self.spec.name, ticker = %p.ticker, until = %until, "orphan close deferred: overnight session (21:00–04:00 ET)");
+            self.deferred_orphans.push((p.clone(), policy));
+            notify_critical(format!(
+                "CRITICAL {} {context}: broker holds {:?} {} {} @ {:.4} the engine does not know — close QUEUED for {} (overnight session, no orders 21:00–04:00 ET)",
+                self.spec.name, p.direction, p.quantity, p.ticker, p.entry_price, until.with_timezone(&chrono_tz::US::Eastern).format("%H:%M ET")
+            ));
+            return OrphanAction::Deferred;
+        }
         let action = match (policy, traded) {
             (OrphanPolicy::Ignore, _) => OrphanAction::Ignored,
             (OrphanPolicy::Adopt, true) => {
@@ -921,6 +940,7 @@ impl Book {
             OrphanAction::Closed => "closed at the broker".to_string(),
             OrphanAction::CloseWorking => "close order working at the broker (left working, re-checked)".to_string(),
             OrphanAction::CloseFailed(e) => format!("CLOSE FAILED ({e}) — close it by hand"),
+            OrphanAction::Deferred => "close queued for 04:00 ET (overnight session)".to_string(),
             OrphanAction::Ignored => "IGNORED per ORPHAN_POLICY=ignore — close it by hand".to_string(),
         };
         notify_critical(format!(
@@ -945,6 +965,41 @@ impl Book {
             outcomes.push(OrphanOutcome { ticker: p.ticker.clone(), action });
         }
         Ok(outcomes)
+    }
+
+    /// orphan closes queued during the overnight session: once 04:00 ET has passed each is
+    /// re-read at the broker (it may be gone) and handled under its original policy.
+    pub async fn flush_deferred_orphans(&mut self, now: DateTime<Utc>) -> Vec<OrphanOutcome> {
+        if self.deferred_orphans.is_empty() || is_overnight_session(now) {
+            return Vec::new();
+        }
+        let queued = std::mem::take(&mut self.deferred_orphans);
+        let held = match self.broker.open_positions().await {
+            Ok(v) => v,
+            Err(e) => {
+                warn!(book = %self.spec.name, error = %e, "deferred orphans: could not list broker positions, keeping them queued");
+                self.deferred_orphans = queued;
+                return Vec::new();
+            }
+        };
+        let mut out = Vec::new();
+        for (p, policy) in queued {
+            if self.sessions.get(&p.ticker).map(|s| s.has_position()).unwrap_or(false) {
+                continue;
+            }
+            let Some(pos) = held.iter().find(|q| q.ticker == p.ticker) else {
+                info!(book = %self.spec.name, ticker = %p.ticker, "deferred orphan is no longer at the broker");
+                continue;
+            };
+            let action = self.handle_orphan(pos, policy, now, "overnight-deferred").await;
+            out.push(OrphanOutcome { ticker: pos.ticker.clone(), action });
+        }
+        out
+    }
+
+    /// orphan closes still queued for 04:00 ET.
+    pub fn deferred_orphan_count(&self) -> usize {
+        self.deferred_orphans.len()
     }
 
     /// intraday reconciliation (primary, every `LIVE_RECONCILE_SECS` during regular
@@ -2221,6 +2276,38 @@ mod tests {
         assert_eq!(held[0].ticker, "SPY");
         // a second pass finds nothing to do
         assert!(book.reconcile_orphans(OrphanPolicy::Adopt, Utc::now()).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn overnight_session_queues_orphan_closes_until_0400_et() {
+        use chrono::TimeZone;
+        let mut book = primary_on(simulated_with_orphans().await, &["SPY", "QQQ"]);
+        let night = Utc.with_ymd_and_hms(2026, 12, 8, 7, 0, 0).unwrap(); // 02:00 ET tue — overnight session
+        let out = book.reconcile_orphans(OrphanPolicy::Adopt, night).await.unwrap();
+        let mut by: Vec<(String, OrphanAction)> = out.into_iter().map(|o| (o.ticker, o.action)).collect();
+        by.sort_by(|a, b| a.0.cmp(&b.0));
+        // SPY is traded → adopted (no order); AMD's close is queued, nothing sent to the broker
+        assert_eq!(by, vec![("AMD".to_string(), OrphanAction::Deferred), ("SPY".to_string(), OrphanAction::Adopted)]);
+        assert_eq!(book.broker_open_positions().await.unwrap().len(), 2, "no order during the overnight session");
+        assert_eq!(book.deferred_orphan_count(), 1);
+        // 03:59 ET: still queued
+        assert!(book.flush_deferred_orphans(Utc.with_ymd_and_hms(2026, 12, 8, 8, 59, 0).unwrap()).await.is_empty());
+        assert_eq!(book.deferred_orphan_count(), 1);
+        // 04:00 ET: the queued close goes out
+        let out = book.flush_deferred_orphans(Utc.with_ymd_and_hms(2026, 12, 8, 9, 0, 0).unwrap()).await;
+        assert_eq!(out.len(), 1);
+        assert_eq!((out[0].ticker.as_str(), &out[0].action), ("AMD", &OrphanAction::Closed));
+        assert_eq!(book.deferred_orphan_count(), 0);
+        let held = book.broker_open_positions().await.unwrap();
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].ticker, "SPY");
+        // a close-policy start in the overnight session queues everything, and a day start closes at once
+        let mut book = primary_on(simulated_with_orphans().await, &["SPY"]);
+        let out = book.reconcile_orphans(OrphanPolicy::Close, night).await.unwrap();
+        assert!(out.iter().all(|o| o.action == OrphanAction::Deferred));
+        let mut book = primary_on(simulated_with_orphans().await, &["SPY"]);
+        let out = book.reconcile_orphans(OrphanPolicy::Close, Utc.with_ymd_and_hms(2026, 12, 8, 14, 10, 0).unwrap()).await.unwrap(); // 09:10 ET
+        assert!(out.iter().all(|o| o.action == OrphanAction::Closed));
     }
 
     #[tokio::test]

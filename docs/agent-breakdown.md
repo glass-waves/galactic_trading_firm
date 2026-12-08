@@ -280,6 +280,7 @@ loop-level view only — do not duplicate the per-row trading notes here.
 
 revision log:
 
+- 2026-12-07 — overnight-session guard (stage 0 of the extended-hours plan; the rest waits for the owner): `bar_reaches_engine` gate + tests on every bar path incl. a SIP-shaped stream bar, backtest `step()` gate, orphan closes in 21:00–04:00 ET queued to 04:00 (`OrphanAction::Deferred`), paper account created 2026-03-01 (not legacy), 2026-12-04 replay trade-for-trade identical before/after.
 - 2026-12-06 (night) — `second-book` gate: volatility-matched sizing rule for the pooled checks (0.36 × sd ratio, cap 0.36; owner-approved); round 6 under way (`research/round6/`): c29 ETF closure dead, R5 ORB book re-scored at the matched size, fresh-15 ORB replication in flight.
 - 2026-12-06 (later) — engine: `opening_range_relative` indicator, `opening_range_stop` exit, `session.max_candle_window`; the round-5 ORB-in-play book (`research/round5/R5_ENGINE_STUDY.md`) pre-registered and run on train (+2,589 / 413 / PF 1.24); one holdout look taken as approved. no book enabled.
 - 2026-12-06 — plumbing item logged (`docs/dev/books_trader_notes.md`): two orphan adoptions in October cost the primary −$292 and were the whole live-vs-replay gap; the EOD review reports adoption P&L on its own line. round 5 under way (`research/round5/`).

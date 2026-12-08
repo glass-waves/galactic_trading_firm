@@ -38,8 +38,10 @@ pub fn make_candle_ohlcv(
 
 /// generate sequential timestamps starting from a fixed epoch.
 pub fn sequential_timestamps(n: usize) -> Vec<DateTime<Utc>> {
+    // 1_699_972_200 = 2023-11-14 14:30:00 UTC = 09:30 ET (tue): inside regular hours, where the
+    // backtest's bar gate admits bars (before 2026-12-07 the base was 22:13 UTC, after the close)
     (0..n)
-        .map(|i| Utc.timestamp_opt(1_700_000_000 + (i as i64) * 60, 0).unwrap())
+        .map(|i| Utc.timestamp_opt(1_699_972_200 + (i as i64) * 60, 0).unwrap())
         .collect()
 }
 

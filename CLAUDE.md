@@ -469,6 +469,7 @@ new tool *types* require code changes. *instances* of existing types can be adde
 - `ta` crate version is pinned to v0.5
 - core rust dependencies: `ta`, `serde`, `serde_json`, `chrono`, `tokio`
 - intraday only — no overnight holds
+- **overnight session guard (since 2026-12-07; Nasdaq / NYSE Arca trade 21:00–04:00 ET since 2026-12-06, Alpaca supports it):** no bar outside 09:30–16:00 ET reaches an indicator on any path — the live stream passes `session_clock::bar_reaches_engine` (timestamp only, so switching the stream from IEX to SIP cannot bypass it), warm-up fetches pass `alpaca_feed::regular_hours_only`, the trader's replay feed and the backtest's `step()` filter the same way; the tests pin each. an orphan close that would fall in the overnight session is **not sent**: `Book::handle_orphan` returns `OrphanAction::Deferred`, queues it, and the heartbeat's `flush_deferred_orphans` sends it at 04:00 ET (an extended-hours day limit, as before). the paper account was created 2026-03-01, so it is not a legacy (pre-2021) account that ignores overnight orders. nothing in the engine trades, sizes or exits in the overnight session.
 
 ## the wheel (desktop ↔ cloud routine), since 2026-09-23
 

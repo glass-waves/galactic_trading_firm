@@ -409,6 +409,15 @@ impl<'a> TickerReplay<'a> {
         let config = self.config;
         let last_candle = &primary_candles[i - 1];
 
+        // the backtest's bar gate, the twin of the live trader's (`session_clock::bar_reaches_engine`):
+        // a bar outside 09:30–16:00 ET — pre-market, after-hours or the exchanges' overnight session
+        // (21:00–04:00 ET, since 2026-12-06) — never reaches the aggregator, an indicator or a fill,
+        // whatever cache or csv it came from. the bar caches are regular-hours only, so this changes
+        // no replay; it is the guarantee.
+        if !crate::alpaca_loader::is_regular_hours(last_candle.timestamp) {
+            return;
+        }
+
         // session VWAP resets on each new eastern date, exactly like the live
         // MarketStateBuilder (before 2026-09-26 it accumulated over the whole lookback,
         // which made vwap_distance disagree with the live trader)

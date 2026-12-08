@@ -40,7 +40,7 @@ use data_feed::cross_tracker::CrossTracker;
 use data_feed::market_calendar::{self, CalendarDay, SessionDay};
 use data_feed::notify::{notify_blocking, notify_critical, notify_warning};
 use data_feed::replay_feed::{load_replay_bars, write_replay_trades};
-use data_feed::session_clock::{eastern_date, eastern_minutes, is_regular_hours, parse_hm, set_session_close_minutes};
+use data_feed::session_clock::{bar_reaches_engine, eastern_date, eastern_minutes, is_regular_hours, parse_hm, set_session_close_minutes};
 use data_feed::state_writer::delete_unhosted_engine_state;
 use data_feed::trade_writer::TradeWriter;
 use types::action::ExitReason;
@@ -769,8 +769,8 @@ async fn main() {
                 let ticker = bar_event.symbol.clone();
                 let bar_ts = bar_event.candle.timestamp;
 
-                // only regular-hours bars reach the engine (demo bars are exempt)
-                if !demo_mode && !is_regular_hours(bar_ts) {
+                // only regular-hours bars reach the engine, whatever venue streamed them (demo bars are exempt)
+                if !bar_reaches_engine(bar_ts, demo_mode) {
                     debug!(ticker = %ticker, ts = %bar_ts, "ignoring extended-hours bar");
                     continue;
                 }
@@ -926,6 +926,13 @@ async fn main() {
                     let Runtime { books, last_prices, .. } = &mut rt;
                     for book in books.iter_mut().filter(|b| b.has_exit_pending()) {
                         book.check_exits_pending(now, last_prices).await;
+                    }
+                }
+
+                // orphan closes queued during the exchanges' overnight session (21:00–04:00 ET) go out at 04:00
+                if mode == Mode::Live {
+                    for o in rt.books[0].flush_deferred_orphans(now).await {
+                        error!(ticker = %o.ticker, action = ?o.action, "deferred orphan close handled");
                     }
                 }
 

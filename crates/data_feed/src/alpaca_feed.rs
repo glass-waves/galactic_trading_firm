@@ -267,9 +267,7 @@ impl AlpacaFeed {
             warn!(symbol, pages = MAX_HISTORY_PAGES, bars = candles.len(), "historical bars truncated at the page cap — the newest bars are missing");
         }
 
-        candles.retain(|c| is_regular_hours(c.timestamp));
-        candles.sort_by_key(|c| c.timestamp);
-        Ok(candles)
+        Ok(regular_hours_only(candles))
     }
 }
 
@@ -280,6 +278,14 @@ pub enum StreamEnd {
     ChannelClosed,
     /// the server ended the websocket without a transport error.
     ServerClosed,
+}
+
+/// the warm-up filter: regular-hours bars only, sorted, whatever `feed` (IEX or SIP) produced
+/// them — the exchanges' overnight session (21:00–04:00 ET) and both extended sessions are dropped.
+pub fn regular_hours_only(mut candles: Vec<Candle>) -> Vec<Candle> {
+    candles.retain(|c| is_regular_hours(c.timestamp));
+    candles.sort_by_key(|c| c.timestamp);
+    candles
 }
 
 /// convert an alpaca stream bar into our Candle type.
@@ -309,6 +315,43 @@ pub fn historical_bar_to_candle(bar: &apca::data::v2::bars::Bar) -> Candle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
+
+    fn c(ts: chrono::DateTime<Utc>) -> Candle {
+        Candle { timestamp: ts, open: 1.0, high: 1.0, low: 1.0, close: 1.0, volume: 1.0 }
+    }
+
+    #[test]
+    fn warm_up_keeps_only_regular_hours_bars_from_any_feed() {
+        // the same filter runs after an IEX or a SIP fetch (`fetch_historical_bars(.., feed)`): it reads timestamps only
+        let rth1 = Utc.with_ymd_and_hms(2026, 12, 8, 14, 30, 0).unwrap(); // 09:30 ET
+        let rth2 = Utc.with_ymd_and_hms(2026, 12, 8, 20, 59, 0).unwrap(); // 15:59 ET
+        let bars = vec![
+            c(rth2),
+            c(Utc.with_ymd_and_hms(2026, 12, 8, 2, 0, 0).unwrap()),  // 21:00 ET mon — overnight session open
+            c(Utc.with_ymd_and_hms(2026, 12, 8, 7, 0, 0).unwrap()),  // 02:00 ET — overnight
+            c(Utc.with_ymd_and_hms(2026, 12, 8, 9, 0, 0).unwrap()),  // 04:00 ET — pre-market
+            c(rth1),
+            c(Utc.with_ymd_and_hms(2026, 12, 8, 21, 0, 0).unwrap()), // 16:00 ET — after-hours
+        ];
+        let kept = regular_hours_only(bars);
+        assert_eq!(kept.iter().map(|b| b.timestamp).collect::<Vec<_>>(), vec![rth1, rth2]);
+    }
+
+    #[test]
+    fn a_sip_shaped_overnight_stream_bar_never_reaches_the_engine() {
+        // the SIP and IEX streams send the same bar message; the engine gate reads the timestamp.
+        // 2026-12-08T07:00:00Z = 02:00 ET, inside the overnight session.
+        let json = r#"{"S":"NVDA","o":187.1,"h":187.4,"l":187.0,"c":187.2,"v":1200,"t":"2026-12-08T07:00:00Z"}"#;
+        let bar: apca::data::v2::stream::Bar = serde_json::from_str(json).unwrap();
+        let candle = stream_bar_to_candle(&bar);
+        assert_eq!(candle.timestamp, Utc.with_ymd_and_hms(2026, 12, 8, 7, 0, 0).unwrap());
+        assert!(!crate::session_clock::bar_reaches_engine(candle.timestamp, false));
+        // the same message one session later, at 09:31 ET, passes
+        let json = json.replace("07:00:00Z", "14:31:00Z");
+        let bar: apca::data::v2::stream::Bar = serde_json::from_str(&json).unwrap();
+        assert!(crate::session_clock::bar_reaches_engine(stream_bar_to_candle(&bar).timestamp, false));
+    }
     use chrono::Utc;
 
     #[test]
