@@ -1,0 +1,3 @@
+row_type,date,ticker,direction,entry_time,exit_time,entry_price,exit_price,size,pnl,pnl_pct,hold_duration_ms,exit_reason,entry_reason,candle_pattern,entry_composite,exit_composite,entry_1m,entry_5m,entry_1h,exit_1m,exit_5m,exit_1h,max_composite,max_composite_time,positive_ticks,total_ticks
+trade,2026-12-08,ANT,Short,2026-12-08T15:02:00+00:00,2026-12-08T15:08:00+00:00,111.1117,114.1392,26.00,-78.72,-0.027248,360000,HardStop,window:5m thrust short pm,hammer,-0.6405,0.0614,-0.5852,-0.7477,-0.4445,0.7016,-0.0916,0.1538,,,
+summary,2026-12-08,ANT,,,,,,,-78.72,,1,,,,,,,,,,,,1.0000,2026-11-30T14:31:00+00:00,2077,2730

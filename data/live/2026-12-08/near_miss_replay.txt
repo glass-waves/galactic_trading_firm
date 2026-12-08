@@ -1,0 +1,8 @@
+near-miss bars on 2026-12-08: 6
+  NVDA  10:57 ET  short would have made +0.23% (session_close at 11:55)   filtered by: 5m thrust short pm: FiveMinute -0.36 not lagging by 0.10, FiveMinute -0.36>-0.50
+  NVDA  11:02 ET  short would have made -0.05% (max_hold at 11:44)   filtered by: strong core stress: OneHour -0.30>-0.40, cross_1m.index_session_ret -0.40>-1.50
+  NVDA  11:12 ET  short would have made -0.43% (max_hold at 11:53)   filtered by: strong core stress: OneHour -0.31>-0.40, cross_1m.index_session_ret -0.33>-1.50
+  NVDA  11:18 ET  short would have made -0.51% (session_close at 11:55)   filtered by: strong core stress: OneHour -0.31>-0.40, vpin_1m.raw_vpin 0.05<0.20, cross_1m.index_sessio
+  NVDA  11:31 ET  short would have made -0.87% (session_close at 11:55)   filtered by: strong core stress: FiveMinute -0.40>-0.40, OneHour -0.34>-0.40, vpin_1m.raw_vpin 0.03<0.2
+  NVDA  14:31 ET  short would have made +0.06% (session_close at 14:32)   filtered by: strong core stress: FiveMinute -0.39>-0.40, OneHour -0.23>-0.40, cross_1m.index_session_re
+sum of hypothetical short returns: -1.56%  (positive = the filters cost us; negative = they saved us)
