@@ -80,3 +80,7 @@ direction was right, the level was not — the rule is not merely weaker out of 
 ## state after round 7
 programme cell count **201**. candidates: **PEAD** (open-gap > +3 % hold-10; replication blocked on `SEC_USER_AGENT`);
 the 9-name ORB book — recommended drop (validation PF 0.67). nothing live, nothing enabled.
+
+## decision (owner, 2026-12-07): "Agreed, drop ORB."
+the 9-name ORB-in-play book is dropped as a candidate. its artefacts stay for the record (`research/lab/{patches,specs}/r5/orb_inplay_mega9.json`, the r6 fresh-15 pair, pretest cells c25–c29, this round); nothing was ever enabled. the `opening_range_relative` indicator and `opening_range_stop` action stay in the engine (tested, inert without a config that names them). the base cell's 2019–21 follow-up is not run.
+
