@@ -1,0 +1,33 @@
+near-miss bars on 2026-12-09: 31
+  MSFT  09:30 ET  short would have made +1.88% (max_hold at 11:01)   filtered by: 5m thrust short: OneHour 0.37>-0.10, vpin_1m.raw_vpin 0.02<0.20
+  MSFT  09:35 ET  short would have made -0.12% (breakeven at 09:54)   filtered by: 5m thrust short: OneHour -0.05>-0.10, cross_1m 0.42>0.40, vpin_1m.raw_vpin 0.17<0.20
+  MSFT  09:40 ET  short would have made +1.00% (max_hold at 11:11)   filtered by: 5m thrust short: OneHour -0.06>-0.10, cross_1m 0.68>0.40, vpin_1m.raw_vpin 0.19<0.20
+  MSFT  09:45 ET  short would have made +0.89% (max_hold at 11:16)   filtered by: 5m thrust short: cross_1m 1.00>0.40
+  MSFT  10:00 ET  short would have made +1.28% (max_hold at 11:31)   filtered by: 5m thrust short pm: OneHour 0.02>-0.10, cross_1m.index_session_ret_per_sqrt_min 0.11>0.05,
+  MSFT  10:05 ET  short would have made +0.89% (max_hold at 11:36)   filtered by: 5m thrust short pm: OneHour 0.01>-0.10, cross_1m.index_session_ret_per_sqrt_min 0.09>0.05,
+  MSFT  10:10 ET  short would have made +1.00% (max_hold at 11:41)   filtered by: 5m thrust short pm: OneHour 0.06>-0.10, cross_1m.index_session_ret_per_sqrt_min 0.10>0.05,
+  MSFT  10:15 ET  short would have made +0.81% (max_hold at 11:46)   filtered by: 5m thrust short pm: OneHour -0.00>-0.10, cross_1m.index_session_ret_per_sqrt_min 0.09>0.05
+  MSFT  10:20 ET  short would have made +0.62% (max_hold at 11:51)   filtered by: 5m thrust short pm: OneHour -0.05>-0.10, cross_1m.index_session_ret_per_sqrt_min 0.07>0.05
+  MSFT  10:25 ET  short would have made +0.52% (session_close at 11:55)   filtered by: 5m thrust short pm: OneHour -0.06>-0.10, cross_1m.index_session_ret_per_sqrt_min 0.06>0.05
+  MSFT  10:30 ET  short would have made -0.16% (max_hold at 11:11)   filtered by: 5m thrust short pm: OneHour -0.09>-0.10
+  AMZN  14:05 ET  short would have made +0.01% (session_close at 14:06)   filtered by: strong core stress: OneHour -0.13>-0.40, vpin_1m.raw_vpin 0.14<0.20, cross_1m.index_sessio
+  MSFT  14:10 ET  short would have made -0.06% (session_close at 14:11)   filtered by: strong core stress: OneHour -0.23>-0.40, vpin_1m.raw_vpin 0.09<0.20, cross_1m.index_sessio
+  AMZN  14:10 ET  short would have made -0.08% (session_close at 14:11)   filtered by: strong core stress: OneHour -0.19>-0.40, vpin_1m.raw_vpin 0.13<0.20, cross_1m.index_sessio
+  NVDA  14:12 ET  short would have made -0.27% (session_close at 14:13)   filtered by: strong core stress: OneHour -0.12>-0.40, vpin_1m.raw_vpin 0.05<0.20, cross_1m.index_sessio
+  AAPL  14:12 ET  short would have made -0.06% (session_close at 14:13)   filtered by: strong core stress: OneHour -0.14>-0.40, cross_1m.index_session_ret -0.57>-1.50
+  AMZN  14:15 ET  short would have made -0.00% (session_close at 14:16)   filtered by: strong core stress: OneHour -0.21>-0.40, vpin_1m.raw_vpin 0.16<0.20, cross_1m.index_sessio
+  MSFT  14:15 ET  short would have made -0.08% (session_close at 14:16)   filtered by: strong core stress: OneHour -0.27>-0.40, cross_1m.index_session_ret -0.59>-1.50
+  NVDA  14:17 ET  short would have made -0.06% (session_close at 14:18)   filtered by: strong core stress: OneHour -0.14>-0.40, vpin_1m.raw_vpin 0.01<0.20, cross_1m.index_sessio
+  AAPL  14:17 ET  short would have made +0.04% (session_close at 14:18)   filtered by: strong core stress: OneHour -0.16>-0.40, cross_1m.index_session_ret -0.64>-1.50
+  AMZN  14:20 ET  short would have made -0.09% (session_close at 14:21)   filtered by: strong core stress: OneHour -0.23>-0.40, vpin_1m.raw_vpin 0.18<0.20, cross_1m.index_sessio
+  MSFT  14:20 ET  short would have made -0.17% (session_close at 14:21)   filtered by: strong core stress: OneHour -0.30>-0.40, vpin_1m.raw_vpin 0.17<0.20, cross_1m.index_sessio
+  NVDA  14:23 ET  short would have made -0.05% (session_close at 14:24)   filtered by: strong core stress: OneHour -0.14>-0.40, vpin_1m.raw_vpin 0.04<0.20, cross_1m.index_sessio
+  MSFT  14:25 ET  short would have made -0.10% (session_close at 14:26)   filtered by: strong core stress: OneHour -0.30>-0.40, vpin_1m.raw_vpin 0.14<0.20, cross_1m.index_sessio
+  AMZN  14:25 ET  short would have made -0.05% (session_close at 14:26)   filtered by: strong core stress: OneHour -0.22>-0.40, cross_1m.index_session_ret -0.63>-1.50
+  NVDA  14:29 ET  short would have made -0.06% (session_close at 14:30)   filtered by: strong core stress: OneHour -0.19>-0.40, vpin_1m.raw_vpin 0.13<0.20, cross_1m.index_sessio
+  MSFT  14:30 ET  short would have made -0.09% (session_close at 14:31)   filtered by: strong core stress: OneHour -0.30>-0.40, vpin_1m.raw_vpin 0.10<0.20, cross_1m.index_sessio
+  AMZN  14:30 ET  short would have made -0.08% (session_close at 14:31)   filtered by: strong core stress: OneHour -0.25>-0.40, cross_1m.index_session_ret -0.73>-1.50
+  AMZN  14:35 ET  short would have made -0.15% (session_close at 14:36)   filtered by: strong core stress: OneHour -0.28>-0.40, vpin_1m.raw_vpin 0.08<0.20, cross_1m.index_sessio
+  NVDA  15:19 ET  short would have made +0.40% (session_close at 15:20)   filtered by: strong core stress: FiveMinute -0.38>-0.40, OneHour -0.23>-0.40, cross_1m.index_session_re
+  NVDA  15:27 ET  short would have made -0.20% (session_close at 15:28)   filtered by: strong core stress: OneHour -0.24>-0.40, vpin_1m.raw_vpin 0.14<0.20, cross_1m.index_sessio
+sum of hypothetical short returns: +7.43%  (positive = the filters cost us; negative = they saved us)
