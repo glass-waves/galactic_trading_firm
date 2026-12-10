@@ -1,0 +1,18 @@
+replay_book: primary 2026-12-10 config=promoted:25 tickers=config capital=10000 lookback=8 -> data/live/2026-12-10/replay_primary.csv
+replay_book: ./target/release/backtest --date 2026-12-10 --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1
+replay_book: primary 2026-12-10: 1 trades
+replay_book: shadow:ant 2026-12-10 config=promoted:25 tickers=ANT capital=10000 lookback=8 -> data/live/2026-12-10/replay_shadow:ant.csv
+replay_book: ./target/release/backtest --date 2026-12-10 --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1 --tickers ANT
+replay_book: shadow:ant 2026-12-10: 0 trades
+replay_book: shadow:lab-tier-x150 2026-12-10 config=28 tickers=config capital=10000 lookback=8 -> data/live/2026-12-10/replay_shadow:lab-tier-x150.csv
+replay_book: ./target/release/backtest --date 2026-12-10 --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1 --config-id 28
+replay_book: shadow:lab-tier-x150 2026-12-10: 1 trades
+replay_book: shadow:pdl15 2026-12-10 config=27 tickers=config capital=10000 lookback=8 -> data/live/2026-12-10/replay_shadow:pdl15.csv
+replay_book: ./target/release/backtest --date 2026-12-10 --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1 --config-id 27
+replay_book: shadow:pdl15 2026-12-10: 1 trades
+replay_book: shadow:qqq-noise-pm-vol 2026-12-10 config=23 tickers=config capital=10000 lookback=30 -> data/live/2026-12-10/replay_shadow:qqq-noise-pm-vol.csv
+replay_book: ./target/release/backtest --date 2026-12-10 --lookback-days 30 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1 --config-id 23
+replay_book: shadow:qqq-noise-pm-vol 2026-12-10: 1 trades
+replay_book: shadow:tom-spy 2026-12-10 config=29 tickers=SPY capital=10000 lookback=8 -> data/live/2026-12-10/replay_shadow:tom-spy.csv
+replay_book: ./target/release/backtest --date 2026-12-10 --lookback-days 8 --capital 10000 --slippage-bps 3.0 --half-spread 0.005 --output-trades-csv --bars-dir data/bars_iex --cross-index SPY --cross-lag 1 --config-id 29 --tickers SPY
+replay_book: shadow:tom-spy 2026-12-10: 0 trades

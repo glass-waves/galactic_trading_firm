@@ -1,0 +1,14 @@
+2026-12-10T06:10:03-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-10T07:05:02-08:00 [info] NVDA -2.11% off its intraday high (130.05 vs 132.85) at 1005 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-10T07:15:02-08:00 [trade] SOLD SHORT 23 NVDA @ 128.76 (window:5m thrust short pm)
+2026-12-10T07:25:01-08:00 [info] NVDA -2.10% vs today's open (127.925 vs 130.67) at 1025 ET — primary: short from 128.86 (unrealized 24.96), daily P&L 0.00; shadows in a trade: shadow:pdl15 short, shadow:lab-tier-x150 short
+2026-12-10T07:25:02-08:00 [info] SPY -1.58% off its intraday high (714.14 vs 725.58) at 1025 ET — primary: NVDA short, daily P&L 0.00; shadows in a trade: shadow:lab-tier-x150, shadow:pdl15
+2026-12-10T07:35:01-08:00 [info] AMZN -2.04% off its intraday high (253.24 vs 258.52) at 1035 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-10T07:35:02-08:00 [info] MSFT -2.01% off its intraday high (453.9 vs 463.22) at 1035 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-10T08:45:01-08:00 [trade] COVERED 23 NVDA @ 127.01 → +40.94 (MaxHoldTimeout, held 90 min)
+2026-12-10T08:45:01-08:00 [info] AAPL -2.00% off its intraday high (344.72 vs 351.77) at 1145 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-10T08:45:02-08:00 [info] SPY -1.16% vs today's open (709.75 vs 718.06) at 1145 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-10T09:35:07-08:00 [warning] abnormal-move check: snapshot not parseable (Expecting value: line 1 column 1 (char 0)) at 1235 ET
+2026-12-10T09:35:13-08:00 [warning] broker /v2/positions not parseable (Expecting value: line 1 column 1 (char 0)) at 1235 ET
+2026-12-10T10:35:04-08:00 [info] AMZN -2.02% vs today's open (249.64 vs 254.78) at 1335 ET — primary: flat, daily P&L 40.94; shadows in a trade: none
+2026-12-10T10:40:04-08:00 [info] MSFT -2.21% vs today's open (443.23 vs 453.245) at 1340 ET — primary: flat, daily P&L 40.94; shadows in a trade: none
