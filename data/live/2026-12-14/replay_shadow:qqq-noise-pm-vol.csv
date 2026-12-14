@@ -1,0 +1,3 @@
+row_type,date,ticker,direction,entry_time,exit_time,entry_price,exit_price,size,pnl,pnl_pct,hold_duration_ms,exit_reason,entry_reason,candle_pattern,entry_composite,exit_composite,entry_1m,entry_5m,entry_1h,exit_1m,exit_5m,exit_1h,max_composite,max_composite_time,positive_ticks,total_ticks
+trade,2026-12-14,QQQ,Short,2026-12-14T17:30:00+00:00,2026-12-14T20:59:00+00:00,634.9245,633.0148,4.00,7.64,0.003008,12540000,SessionClose,window:im short,bearish_engulfing,-0.5290,-0.4123,-0.4839,-0.6489,-0.3043,-0.5543,-0.4337,-0.3220,,,
+summary,2026-12-14,QQQ,,,,,,,7.64,,1,,,,,,,,,,,,0.8871,2026-11-19T14:34:00+00:00,3920,7521
