@@ -1,0 +1,21 @@
+near-miss bars on 2026-12-16: 19
+  AAPL  09:30 ET  short would have made -0.64% (max_hold at 10:11)   filtered by: 5m thrust short: FiveMinute -0.59 not lagging by 0.10
+  AMZN  09:30 ET  short would have made -0.19% (breakeven at 10:09)   filtered by: 5m thrust short: FiveMinute -0.77 not lagging by 0.10
+  MSFT  09:30 ET  short would have made -0.16% (max_hold at 10:11)   filtered by: 5m thrust short: FiveMinute -0.50 not lagging by 0.10
+  AAPL  09:35 ET  short would have made -0.78% (max_hold at 10:16)   filtered by: 5m thrust short: FiveMinute -0.74 not lagging by 0.10
+  AMZN  09:35 ET  short would have made -0.12% (breakeven at 10:14)   filtered by: 5m thrust short: OneHour 0.05>-0.10
+  MSFT  09:36 ET  short would have made -0.23% (max_hold at 10:17)   filtered by: 5m thrust short: FiveMinute -0.42 not lagging by 0.10, FiveMinute -0.42>-0.50
+  MSFT  09:52 ET  short would have made -0.11% (max_hold at 10:33)   filtered by: 5m thrust short: FiveMinute -0.41 not lagging by 0.10, FiveMinute -0.41>-0.50, cross_1m -0
+  NVDA  10:35 ET  short would have made +0.59% (session_close at 11:55)   filtered by: 5m thrust short pm: FiveMinute -0.45 not lagging by 0.10, FiveMinute -0.45>-0.50, vpin_1m.
+  NVDA  10:40 ET  short would have made +0.70% (session_close at 11:55)   filtered by: 5m thrust short pm: FiveMinute -0.41 not lagging by 0.10, FiveMinute -0.41>-0.50
+  NVDA  10:45 ET  short would have made +0.53% (session_close at 11:55)   filtered by: 5m thrust short pm: FiveMinute -0.41 not lagging by 0.10, FiveMinute -0.41>-0.50, vpin_1m.
+  NVDA  10:57 ET  short would have made +0.44% (session_close at 11:55)   filtered by: 5m thrust short pm: FiveMinute -0.35 not lagging by 0.10, FiveMinute -0.35>-0.50, vpin_1m.
+  NVDA  11:02 ET  short would have made -0.17% (breakeven at 11:20)   filtered by: strong core stress: OneHour -0.38>-0.40, vpin_1m.raw_vpin 0.06<0.20, cross_1m.index_sessio
+  AAPL  11:05 ET  short would have made -0.62% (max_hold at 11:46)   filtered by: strong core stress: FiveMinute -0.36>-0.40, OneHour -0.30>-0.40, vpin_1m.raw_vpin 0.17<0.2
+  NVDA  11:07 ET  short would have made -0.04% (breakeven at 11:14)   filtered by: strong core stress: cross_1m.index_session_ret -0.41>-1.50
+  MSFT  11:11 ET  short would have made -1.52% (max_hold at 11:52)   filtered by: strong core stress: FiveMinute -0.37>-0.40, OneHour -0.27>-0.40, vpin_1m.raw_vpin 0.13<0.2
+  NVDA  11:12 ET  short would have made -0.98% (max_hold at 11:53)   filtered by: strong core stress: cross_1m.index_session_ret -0.56>-1.50
+  NVDA  11:23 ET  short would have made -0.38% (session_close at 11:55)   filtered by: strong core stress: vpin_1m.raw_vpin 0.05<0.20, cross_1m.index_session_ret -0.38>-1.50
+  NVDA  11:28 ET  short would have made -0.55% (session_close at 11:55)   filtered by: strong core stress: vpin_1m.raw_vpin 0.02<0.20, cross_1m.index_session_ret -0.42>-1.50
+  NVDA  11:38 ET  short would have made -0.54% (session_close at 11:55)   filtered by: strong core stress: FiveMinute -0.36>-0.40, vpin_1m.raw_vpin 0.07<0.20, cross_1m.index_ses
+sum of hypothetical short returns: -4.78%  (positive = the filters cost us; negative = they saved us)

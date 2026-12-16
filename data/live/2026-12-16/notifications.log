@@ -1,0 +1,7 @@
+2026-12-16T06:10:01-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-16T06:37:10-08:00 [trade] SOLD SHORT 11 AAPL @ 323.52 (window:5m thrust short)
+2026-12-16T06:38:01-08:00 [trade] SOLD SHORT 15 AMZN @ 247.22 (window:5m thrust short)
+2026-12-16T07:05:03-08:00 [info] NVDA -2.12% off its intraday high (121.18 vs 123.8) at 1005 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-16T07:10:02-08:00 [trade] COVERED 15 AMZN @ 247.64 → -4.28 (BreakevenStop, held 32 min)
+2026-12-16T07:17:01-08:00 [trade] COVERED 11 AAPL @ 325.82 → -25.79 (MaxHoldTimeout, held 40 min)
+2026-12-16T08:05:03-08:00 [info] NVDA -2.24% vs today's open (118.915 vs 121.635) at 1105 ET — primary: flat, daily P&L -30.07; shadows in a trade: none
