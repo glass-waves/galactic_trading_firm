@@ -1,0 +1,6 @@
+2026-12-17T06:10:04-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-17T06:30:06-08:00 [warning] broker /v2/positions not parseable () at 0930 ET
+2026-12-17T06:45:03-08:00 [info] NVDA +2.78% vs today's open (134.055 vs 130.43) at 0945 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-17T07:10:04-08:00 [info] SPY +1.01% vs today's open (712.01 vs 704.89) at 1010 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-17T08:30:03-08:00 [info] MSFT +2.09% vs today's open (440.48 vs 431.47) at 1130 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
+2026-12-17T09:50:04-08:00 [info] AMZN +2.18% vs today's open (260.3 vs 254.735) at 1250 ET — primary: flat, daily P&L 0.00; shadows in a trade: none

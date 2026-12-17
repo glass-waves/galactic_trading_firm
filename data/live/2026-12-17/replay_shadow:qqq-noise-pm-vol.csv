@@ -1,0 +1,3 @@
+row_type,date,ticker,direction,entry_time,exit_time,entry_price,exit_price,size,pnl,pnl_pct,hold_duration_ms,exit_reason,entry_reason,candle_pattern,entry_composite,exit_composite,entry_1m,entry_5m,entry_1h,exit_1m,exit_5m,exit_1h,max_composite,max_composite_time,positive_ticks,total_ticks
+trade,2026-12-17,QQQ,Long,2026-12-17T17:00:00+00:00,2026-12-17T20:59:00+00:00,663.2789,666.9748,4.00,14.78,0.005572,14340000,SessionClose,window:im long,three_outside_up,0.1736,0.3996,-0.4447,0.0645,0.5980,0.5886,0.2919,0.5521,,,
+summary,2026-12-17,QQQ,,,,,,,14.78,,1,,,,,,,,,,,,0.8458,2026-11-19T14:34:00+00:00,4544,8304
