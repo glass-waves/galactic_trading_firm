@@ -1,0 +1,4 @@
+near-miss bars on 2026-12-18: 2
+  AAPL  09:42 ET  short would have made -2.29% (max_hold at 10:23)   filtered by: 5m thrust short: FiveMinute -0.43 not lagging by 0.10, FiveMinute -0.43>-0.50, vpin_1m.raw
+  NVDA  09:55 ET  short would have made -1.21% (max_hold at 10:36)   filtered by: 5m thrust short: FiveMinute -0.62 not lagging by 0.10, OneHour 0.23>-0.10, cross_1m 0.52>0
+sum of hypothetical short returns: -3.50%  (positive = the filters cost us; negative = they saved us)
