@@ -87,3 +87,5 @@ Not ranked (data-blocked, see `docs/edge_catalog.md` process section): #11 (clos
 - *2026-12-07:* owner: "Agreed, drop ORB." the 9-name ORB-in-play book leaves the candidate list. open intraday candidates: none. carried candidate: PEAD (replication blocked on `SEC_USER_AGENT`).
 
 - *2026-12-13 ideate:* **no new cells** — no untested `home` cell with data in hand. the only verdict change since 12-06 is c01 (#9) dead → needs-product on 12-09: the overnight 14:00→14:00 QQQ window, which an intraday-only engine cannot hold; its tradable variants still fail. See `docs/ideation/2026-12-13.md`.
+
+- *2026-12-20 ideate:* **no new cells** — no pretest verdict change since 12-09 and no new data feed; the 12-13 reasoning still holds. See `docs/ideation/2026-12-20.md`.
