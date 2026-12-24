@@ -1,0 +1,4 @@
+2026-12-24T06:10:00-08:00 [warning] paper_trader: EARLY CLOSE today at 13:00 ET — every book flat by 12:55, no new entries after 12:30
+2026-12-24T06:10:00-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-24T06:15:24-08:00 [warning] preopen 12-24: trader ok, but 12-23 has no export or EOD review
+2026-12-24T06:50:03-08:00 [info] NVDA +2.25% vs today's open (143.185 vs 140.03) at 0950 ET — primary: flat, daily P&L 0.00; shadows in a trade: none

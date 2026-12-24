@@ -1,0 +1,5 @@
+row_type,date,ticker,direction,entry_time,exit_time,entry_price,exit_price,size,pnl,pnl_pct,hold_duration_ms,exit_reason,entry_reason,candle_pattern,entry_composite,exit_composite,entry_1m,entry_5m,entry_1h,exit_1m,exit_5m,exit_1h,max_composite,max_composite_time,positive_ticks,total_ticks
+summary,2026-12-24,AMZN,,,,,,,0.00,,0,,,,,,,,,,,,0.8974,2026-12-16T15:18:00+00:00,2091,2554
+summary,2026-12-24,AAPL,,,,,,,0.00,,0,,,,,,,,,,,,0.9070,2026-12-16T15:09:00+00:00,1957,2551
+summary,2026-12-24,NVDA,,,,,,,0.00,,0,,,,,,,,,,,,0.9293,2026-12-17T14:46:00+00:00,1846,2552
+summary,2026-12-24,MSFT,,,,,,,0.00,,0,,,,,,,,,,,,0.9239,2026-12-17T14:43:00+00:00,1854,2528
