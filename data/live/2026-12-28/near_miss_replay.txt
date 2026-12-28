@@ -1,0 +1,6 @@
+near-miss bars on 2026-12-28: 4
+  NVDA  09:30 ET  short would have made -1.51% (max_hold at 10:11)   filtered by: 5m thrust short: FiveMinute -0.72 not lagging by 0.10, cross_1m none<-0.40, cross_1m none>
+  NVDA  09:35 ET  short would have made -1.15% (max_hold at 10:16)   filtered by: 5m thrust short: OneHour 0.04>-0.10, vpin_1m.raw_vpin 0.03<0.20
+  NVDA  09:41 ET  short would have made -1.22% (max_hold at 10:22)   filtered by: 5m thrust short: OneHour -0.06>-0.10, vpin_1m.raw_vpin 0.00<0.20
+  NVDA  09:46 ET  short would have made -1.17% (max_hold at 10:27)   filtered by: 5m thrust short: vpin_1m.raw_vpin 0.12<0.20
+sum of hypothetical short returns: -5.05%  (positive = the filters cost us; negative = they saved us)
