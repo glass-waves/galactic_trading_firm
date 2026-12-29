@@ -1,0 +1,3 @@
+2026-12-29T06:10:02-08:00 [warning] config row 25: 1 config warning(s): inert_max_capital_deployed_pct
+2026-12-29T09:00:00-08:00 [warning] QQQ feed_stale at 1200 ET (last bar 240s ago)
+2026-12-29T09:10:00-08:00 [info] NVDA -2.14% off its intraday high (140.06 vs 143.12) at 1210 ET — primary: flat, daily P&L 0.00; shadows in a trade: none
